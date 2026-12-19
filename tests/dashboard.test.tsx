@@ -41,6 +41,7 @@ describe('dashboard integration', () => {
     expect(rows.map(row => row.getAttribute('data-row-id'))).toEqual(['1002', '1001']);
     expect(within(rows[0]!).getByText('Acme Ltd.')).toBeTruthy();
     expect(screen.getAllByText('Oct 12, 2026')).toHaveLength(2);
+    expect(screen.getByRole('table').querySelector('tfoot')).toBeNull();
   });
 
   it('distinguishes pending, empty success and request errors, and retries', async () => {
@@ -178,6 +179,113 @@ describe('dashboard integration', () => {
     expect(screen.getAllByRole('row')[1]?.getAttribute('data-row-id')).toBe('2000');
   });
 
+  it('renders API aggregates in an opt-in semantic footer and refreshes values and locale', async () => {
+    const source = memorySource({ ...snapshot, aggregates: { customer: 'Totals', amount: 1000, rate: 0.5 } });
+    function Layout({ locale }: { locale: string }) {
+      return <Dashboard.Root dataSource={source} dashboardId="orders" locale={locale}>
+        <Dashboard.Table><Dashboard.Footer data-testid="totals" /></Dashboard.Table>
+      </Dashboard.Root>;
+    }
+    const view = mount(<Layout locale="en-US" />);
+
+    const footer = await screen.findByTestId('totals');
+
+    expect(footer.tagName).toBe('TFOOT');
+    expect(footer.parentElement?.tagName).toBe('TABLE');
+    expect(footer.previousElementSibling?.tagName).toBe('TBODY');
+    expect(within(footer).getAllByRole('cell').map(cell => cell.textContent)).toEqual([
+      'Totals', '$1,000.00', '50%', '', '',
+    ]);
+
+    clients[0]!.setQueryData(['dashboard', source.cacheIdentity, 'orders'], {
+      ...snapshot, aggregates: { customer: 'Updated totals', amount: 100, rate: 0.1 },
+    });
+    await waitFor(() => expect(within(footer).getByText('$100.00')).toBeTruthy());
+    view.rerender(<QueryClientProvider client={clients[0]!}><Layout locale="de-DE" /></QueryClientProvider>);
+
+    await waitFor(() => expect(within(footer).getByText(/100,00/)).toBeTruthy());
+    expect(within(footer).getByText(/10\s*%/)).toBeTruthy();
+    expect(within(footer).getByText('Updated totals')).toBeTruthy();
+  });
+
+  it('aligns API aggregates by column ID after schema changes, preserves zero and escapes text', async () => {
+    const source = memorySource({
+      ...snapshot,
+      aggregates: { amount: 0, customer: '<b>Total</b>', 'customer.name': 'Wrong field key', extra: 'Hidden', date: null },
+    });
+
+    mount(<Dashboard.Root dataSource={source} dashboardId="orders" locale="en-US">
+      <Dashboard.Table><Dashboard.Footer data-testid="totals" /></Dashboard.Table>
+    </Dashboard.Root>);
+    const footer = await screen.findByTestId('totals');
+
+    expect(within(footer).getAllByRole('cell').map(cell => cell.textContent)).toEqual([
+      '<b>Total</b>', '$0.00', '', '', '',
+    ]);
+    expect(footer.querySelector('b')).toBeNull();
+
+    clients[0]!.setQueryData(['dashboard', source.cacheIdentity, 'orders'], {
+      ...snapshot,
+      schema: { ...snapshot.schema, columns: [snapshot.schema.columns[1]!, snapshot.schema.columns[0]!] },
+      aggregates: { amount: 42, customer: null },
+    });
+
+    await waitFor(() => expect(within(footer).getAllByRole('cell').map(cell => cell.textContent)).toEqual(['$42.00', '']));
+  });
+
+  it('hides the footer when API aggregates are absent or removed', async () => {
+    const source = memorySource();
+
+    mount(<Dashboard.Root dataSource={source} dashboardId="orders">
+      <Dashboard.Table><Dashboard.Footer data-testid="totals" /></Dashboard.Table>
+    </Dashboard.Root>);
+    await screen.findByRole('table');
+
+    expect(screen.queryByTestId('totals')).toBeNull();
+
+    clients[0]!.setQueryData(['dashboard', source.cacheIdentity, 'orders'], {
+      ...snapshot, aggregates: { customer: 'Totals' },
+    });
+    await screen.findByTestId('totals');
+    clients[0]!.setQueryData(['dashboard', source.cacheIdentity, 'orders'], snapshot);
+
+    await waitFor(() => expect(screen.queryByTestId('totals')).toBeNull());
+  });
+
+  it('does not add a footer to the automatic layout even when API aggregates exist', async () => {
+    const source = memorySource({ ...snapshot, aggregates: { amount: 1000 } });
+
+    mount(<Dashboard dataSource={source} dashboardId="orders" />);
+    const table = await screen.findByRole('table');
+
+    expect(table.querySelector('tfoot')).toBeNull();
+  });
+
+  it('does not render footers for pending, empty or error states', async () => {
+    const source: DashboardDataSource = {
+      cacheIdentity: 'footer-states',
+      getDashboard: vi.fn().mockResolvedValueOnce({ ...snapshot, rows: [], aggregates: { amount: 0 } })
+        .mockRejectedValueOnce(new Error('Failed')),
+    };
+    const view = mount(<Dashboard.Root dataSource={source} dashboardId="empty">
+      <Dashboard.Table><Dashboard.Footer data-testid="totals" /></Dashboard.Table>
+    </Dashboard.Root>);
+    expect(screen.getByRole('status').textContent).toContain('Loading');
+    expect(screen.queryByTestId('totals')).toBeNull();
+
+    await screen.findByText('No records to display.');
+    expect(screen.queryByTestId('totals')).toBeNull();
+    view.rerender(<QueryClientProvider client={clients[0]!}>
+      <Dashboard.Root dataSource={source} dashboardId="error">
+        <Dashboard.Table><Dashboard.Footer data-testid="totals" /></Dashboard.Table>
+      </Dashboard.Root>
+    </QueryClientProvider>);
+    await screen.findByRole('alert');
+
+    expect(screen.queryByTestId('totals')).toBeNull();
+    expect(screen.queryByRole('table')).toBeNull();
+  });
+
   it('aborts unused requests', async () => {
     let signal: AbortSignal | undefined;
     const source: DashboardDataSource = {
@@ -196,7 +304,9 @@ describe('dashboard integration', () => {
   });
 
   it('adapts a mocked HTTP response through a consumer DataSource (MSW only)', async () => {
-    const worker = setupWorker(http.get('/mock/dashboard', () => HttpResponse.json(snapshot)));
+    const worker = setupWorker(http.get('/mock/dashboard', () => HttpResponse.json({
+      ...snapshot, aggregates: { customer: 'API totals', amount: 1234.5 },
+    })));
     await worker.start({ quiet: true });
     const source: DashboardDataSource = {
       cacheIdentity: 'mock-http',
@@ -208,10 +318,16 @@ describe('dashboard integration', () => {
     };
 
     try {
-      mount(<Dashboard dataSource={source} dashboardId="orders" />);
+      mount(<Dashboard.Root dataSource={source} dashboardId="orders" locale="en-US">
+        <Dashboard.Table><Dashboard.Footer data-testid="api-totals" /></Dashboard.Table>
+      </Dashboard.Root>);
 
       await screen.findByRole('table');
+
       expect(screen.getByText('Acme Ltd.')).toBeTruthy();
+      const footer = screen.getByTestId('api-totals');
+      expect(within(footer).getByText('API totals')).toBeTruthy();
+      expect(within(footer).getByText('$1,234.50')).toBeTruthy();
     } finally {
       worker.stop();
     }

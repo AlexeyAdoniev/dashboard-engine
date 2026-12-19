@@ -12,6 +12,9 @@ export function TableHeader({ className, ...props }: ComponentProps<'thead'>) {
 export function TableBody({ className, ...props }: ComponentProps<'tbody'>) {
   return <tbody className={twMerge(clsx('[&_tr:last-child]:border-0', className))} {...props} />;
 }
+export function TableFooter({ className, ...props }: ComponentProps<'tfoot'>) {
+  return <tfoot className={twMerge(clsx('border-t bg-[#e3f0fc] font-medium [&>tr]:last:border-b-0', className))} {...props} />;
+}
 export function TableRow({ className, ...props }: ComponentProps<'tr'>) {
   return <tr className={twMerge(clsx('border-b transition-colors hover:bg-slate-50', className))} {...props} />;
 }

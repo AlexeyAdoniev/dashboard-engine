@@ -21,6 +21,7 @@
     "@eslint/js": "^10.0.1",
     "@stylistic/eslint-plugin": "^6.1.0",
     "@tailwindcss/vite": "^4.3.5",
+    "@tanstack/intent": "^0.5.7",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
     "@types/node": "^26.6.12",

@@ -30,9 +30,13 @@ export interface DashboardSchema {
   rowIdField: string;
   columns: readonly DashboardColumn[];
 }
+export type AggregateValue = string | number | null;
+/** API-calculated values keyed by column ID, not field name. */
+export type DashboardAggregates = Readonly<Record<string, AggregateValue>>;
 export interface DashboardSnapshot {
   schema: DashboardSchema;
   rows: readonly DashboardRow[];
+  aggregates?: DashboardAggregates;
 }
 export interface DashboardDataSource {
   /** Stable, non-secret identity including any tenant/auth scope. */

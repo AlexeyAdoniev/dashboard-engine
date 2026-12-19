@@ -27,6 +27,7 @@ const snapshot: DashboardSnapshot = {
     { sku: 'MS-002', name: 'Wireless mouse', stock: 5, price: 49.5, updated: '2026-10-13', status: 'low' },
     { sku: 'DS-003', name: 'Laptop stand', stock: 0, price: 79, updated: '2026-10-14', status: 'unavailable' },
   ],
+  aggregates: { product: 'Totals', stock: 47, price: null },
 };
 const source: DashboardDataSource = {
   cacheIdentity: 'demo:inventory',
@@ -34,7 +35,7 @@ const source: DashboardDataSource = {
 };
 const emptySource: DashboardDataSource = {
   cacheIdentity: 'demo:empty',
-  getDashboard: async () => ({ ...snapshot, rows: [] }),
+  getDashboard: async () => ({ ...snapshot, rows: [], aggregates: {} }),
 };
 const client = new QueryClient();
 function Demo() {
@@ -44,7 +45,14 @@ function Demo() {
       <h1 className="text-3xl font-semibold tracking-tight">One schema. Any dashboard.</h1>
       <p className="text-slate-600">Read-only projections, automatically rendered. This demo uses in-memory data only.</p>
     </header>
-    <Dashboard dataSource={source} dashboardId="inventory" locale="en-US" />
+    <Dashboard.Root dataSource={source} dashboardId="inventory" locale="en-US">
+      <section className="rounded-lg border bg-white">
+        <Dashboard.Toolbar />
+        <Dashboard.Table>
+          <Dashboard.Footer />
+        </Dashboard.Table>
+      </section>
+    </Dashboard.Root>
     <Dashboard.Root dataSource={emptySource} dashboardId="inventory" >
       <section className="rounded-lg border bg-white">
         <Dashboard.Toolbar className="border-b px-4 py-3 font-semibold">Composable layout · Empty state</Dashboard.Toolbar>
