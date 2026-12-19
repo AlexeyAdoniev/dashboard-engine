@@ -1,0 +1,33 @@
+import { metaHelper, tableFeatures, type ColumnDef } from '@tanstack/table-core';
+import type { DashboardColumn, DashboardRow, DateOptions, NumberOptions } from './contracts';
+
+export function formatNumber(value: number, options?: NumberOptions, locale?: string): string {
+  return new Intl.NumberFormat(locale, options).format(value);
+}
+
+export function formatDate(value: string, options?: DateOptions, locale?: string): string {
+  const isCalendarDate = /^\d{4}-\d{2}-\d{2}$/.test(value);
+  const date = new Date(isCalendarDate ? `${value}T00:00:00Z` : value);
+  return new Intl.DateTimeFormat(locale, {
+    dateStyle: 'medium',
+    ...(options?.format === 'datetime' && !isCalendarDate ? { timeStyle: 'short' } : {}),
+    timeZone: isCalendarDate ? 'UTC' : (options?.timeZone ?? 'UTC'),
+  }).format(date);
+}
+
+// Only core behavior is needed; metadata is scoped to this dashboard table.
+export const dashboardTableFeatures = tableFeatures({
+  columnMeta: metaHelper<{ dashboardColumn: DashboardColumn }>(),
+});
+export type DashboardTableFeatures = typeof dashboardTableFeatures;
+
+export function createColumns(columns: readonly DashboardColumn[]): ColumnDef<DashboardTableFeatures, DashboardRow>[] {
+  return columns.map(column => ({
+    id: column.id,
+    header: column.label,
+    // An accessor function keeps dots in field names literal, not nested paths.
+    accessorFn: row => row[column.field],
+    meta: { dashboardColumn: column },
+  }));
+}
+
