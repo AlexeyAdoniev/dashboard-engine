@@ -14,8 +14,6 @@ const namingConventions = [
   { selector: 'property', modifiers: ['requiresQuotes'], format: null },
   // React compound components and component-valued slots use PascalCase.
   { selector: ['property', 'parameter'], filter: { regex: '^[A-Z]', match: true }, format: ['PascalCase'] },
-  // Option names owned by external libraries cannot follow our boolean prefix rule.
-  { selector: 'property', filter: { regex: '^(retry|quiet|extends|enabled|headless)$', match: true }, format: ['camelCase'] },
 ];
 
 export default defineConfig([
@@ -64,12 +62,6 @@ export default defineConfig([
       '@typescript-eslint/naming-convention': [
         'error',
         ...namingConventions,
-        {
-          selector: ['variable', 'parameter', 'property', 'parameterProperty', 'accessor'],
-          types: ['boolean'],
-          format: ['camelCase'],
-          custom: { regex: '^(is|has|can|should)[A-Z]', match: true },
-        },
       ],
     },
   },

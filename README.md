@@ -2,7 +2,7 @@
 
 Reusable read-only, schema-driven React tables. No backend or transport is included.
 
-Built on TanStack Table v9 (`useTable`, an explicit core-only `tableFeatures` registry, scoped column metadata, and `FlexRender`). No legacy adapter or optional interactive table features are registered.
+Built on TanStack Table v9 (`useTable`, an explicit `tableFeatures` registry with row selection, scoped column metadata, and `FlexRender`). Row selection is opt-in; no legacy adapter is used.
 
 ## Run
 
@@ -37,6 +37,7 @@ const source: DashboardDataSource = {
         dashboardId,
         title: 'Products',
         rowIdField: 'sku',
+        entity: 'Item',
         columns: [
           { id: 'name', field: 'name', label: 'Product', type: 'text' },
           { id: 'price', field: 'price', label: 'Price', type: 'number',
@@ -70,7 +71,9 @@ For styling, use Tailwind v4 in the consumer stylesheet and scan the engine's so
 </Dashboard.Root>
 ```
 
-Both modes use the same Root/controller. Toolbar is optional; it introduces no search, filtering or action UI. Root only provides context and renders its children. The convenience component supplies the toolbar and table if children are omitted.
+Both modes use the same Root/controller. Root always renders one Reload button before its children, including with custom composition and during loading, empty, or error states. Reload refetches the current dashboard snapshot (schema, rows, and aggregates) through TanStack Query without resetting UI state. It is disabled while a request is in flight; background refreshes keep existing data visible until they finish. Request failures use the existing Error slot and can be retried with Reload or Retry.
+
+Toolbar is optional; it introduces no search, filtering or action UI. The convenience component supplies the toolbar and table if children are omitted. Pure presentational parts remain query-independent; the exported `ReloadButton` accepts `isFetching` and `onReload` props for standalone presentation.
 
 - **Renderers**: typed `text`, `number`, `date`, `status` render functions receive `value`, type-specific `options`, and `locale`. They return presentation and must not fetch data. Use component slots when hooks/local state are needed.
 - **Slots**: `Header`, `Body`, `Row`, `Cell`, `Loading`, `Empty`, `Error` are replaceable React components. Default presentational parts are also exposed as `Dashboard.Table.Header/Body/Row/Cell`. They take explicit model/value props, without subscribing to context. Custom Body/Row components should pass the supplied component and formatting props to descendants. Custom Cell components must render a `td` to preserve table semantics.
@@ -93,9 +96,31 @@ The API/DataSource supplies optional, already-calculated `aggregates` alongside 
 
 See `examples/demo.tsx` for an in-memory snapshot with precomputed stock totals.
 
+## Row actions (beta)
+
+Enable `isRowActionsEnabled` on either `Dashboard` or `Dashboard.Root` to add a **Row actions (beta)** column. The initial feature is single-row selection only: labeled native radio controls support keyboard interaction, and the selected row is highlighted. No mutations or action callbacks are executed.
+
+```tsx
+<Dashboard.Root dataSource={source} dashboardId="products" isRowActionsEnabled>
+  <Dashboard.Table />
+  <SelectedProduct />
+</Dashboard.Root>
+
+function SelectedProduct() {
+  const { selectedRow, clearSelection } = useDashboardRowActions();
+  return <button type="button" disabled={!selectedRow} onClick={clearSelection}>
+    {selectedRow ? `Clear selection: ${selectedRow.sku}` : 'No row selected'}
+  </button>;
+}
+```
+
+Import `useDashboardRowActions` from the public API. It returns the selected loaded record (or `undefined`) and `clearSelection`. Selection belongs to each Root, independently of shared Query caches or locale stores. Stable string/number IDs preserve selection across reloads and row reordering; disappearing rows, changed dashboard/source cache identity or row-ID field, and disabling the feature clear selection. Unmounting also clears it. There is no select-all, bulk selection, persistence, or backend action yet.
+
+Default presentation parts receive optional `isRowActionsEnabled` (Header) and `selectionName` (Body/Row) props. Custom headers should include the leading selection column when enabled; custom Body/Row slots should forward `selectionName` so radio groups remain isolated. The default footer adds an empty leading cell to preserve aggregate alignment. Without the flag the table is unchanged.
+
 ## State ownership
 
-Each Root creates one vanilla Zustand store for its mount lifetime. Only optional UI locale is stored; schema, rows, requests and caches belong exclusively to TanStack Query. No visibility, ordering, selection or preferences features are added.
+Each Root creates one vanilla Zustand store for its mount lifetime. Only optional UI locale is stored; schema, rows, requests and caches belong exclusively to TanStack Query. Beta row selection is local controller state; no visibility, ordering or preferences features are added.
 
 - Uncontrolled: `useDashboardLocale().setLocale(...)` updates the instance store.
 - External store: pass `store={createDashboardStore('fr-FR')}` (create it outside render or with a lazy initializer). Sharing is intentional and shares locale.
@@ -108,4 +133,4 @@ Fields are literal flat keys (including dots); column IDs are distinct from fiel
 
 Numbers support decimal/currency/percent and maximum fraction digits (currency style requires a code). Percent values are fractions. Dates use medium locale date formatting and optional short time; timestamps default to UTC or use the requested zone. Calendar dates never shift zones. Status maps declarative codes to labels and neutral/success/warning/danger variants. React escapes text; the schema supplies no executable content.
 
-Valid bounded snapshots are assumed. Runtime validation, malformed/null recovery, unknown-type/status fallback, schema migration, search, sorting, filtering, pagination, actions, virtualization and Error Boundaries remain out of scope, as specified in `dashboard-beta-specification.md`.
+Valid bounded snapshots are assumed. Runtime validation, malformed/null recovery, unknown-type/status fallback, schema migration, search, sorting, filtering, pagination, backend/bulk actions, virtualization and Error Boundaries remain out of scope, as specified in `dashboard-beta-specification.md`.

@@ -1,4 +1,4 @@
-import { metaHelper, tableFeatures, type ColumnDef } from '@tanstack/table-core';
+import { metaHelper, rowSelectionFeature, tableFeatures, type ColumnDef } from '@tanstack/table-core';
 import type { DashboardColumn, DashboardRow, DateOptions, NumberOptions } from './contracts';
 
 export function formatNumber(value: number, options?: NumberOptions, locale?: string): string {
@@ -15,8 +15,9 @@ export function formatDate(value: string, options?: DateOptions, locale?: string
   }).format(date);
 }
 
-// Only core behavior is needed; metadata is scoped to this dashboard table.
+// Metadata is scoped to this dashboard table; row actions opt in to selection.
 export const dashboardTableFeatures = tableFeatures({
+  rowSelectionFeature,
   columnMeta: metaHelper<{ dashboardColumn: DashboardColumn }>(),
 });
 export type DashboardTableFeatures = typeof dashboardTableFeatures;

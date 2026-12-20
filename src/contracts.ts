@@ -27,6 +27,7 @@ export interface DashboardSchema {
   version: 1;
   dashboardId: string;
   title?: string;
+  entity?: string;
   rowIdField: string;
   columns: readonly DashboardColumn[];
 }

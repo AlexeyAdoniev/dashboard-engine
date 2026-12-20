@@ -4,7 +4,7 @@ import { twMerge } from 'tailwind-merge';
 
 // Local shadcn-style primitives: native semantics, consumer-owned styling.
 export function Table({ className, ...props }: ComponentProps<'table'>) {
-  return <div className="relative w-full overflow-auto"><table className={twMerge(clsx('w-full caption-bottom text-sm', className))} {...props} /></div>;
+  return <div  className="relative w-full overflow-auto"><table className={twMerge(clsx('w-full caption-bottom text-sm', className))} {...props} /></div>;
 }
 export function TableHeader({ className, ...props }: ComponentProps<'thead'>) {
   return <thead className={twMerge(clsx('[&_tr]:border-b', className))} {...props} />;

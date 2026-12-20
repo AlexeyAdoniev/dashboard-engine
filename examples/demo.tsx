@@ -4,6 +4,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Dashboard, type DashboardDataSource, type DashboardSnapshot } from '../src';
 import './styles.css';
 
+
+
 const snapshot: DashboardSnapshot = {
   schema: {
     version: 1,
@@ -31,21 +33,24 @@ const snapshot: DashboardSnapshot = {
 };
 const source: DashboardDataSource = {
   cacheIdentity: 'demo:inventory',
-  getDashboard: async () => snapshot,
+  getDashboard: async () => {
+    await new Promise((r) => setTimeout(r,300));
+    return snapshot;
+  },
 };
-const emptySource: DashboardDataSource = {
-  cacheIdentity: 'demo:empty',
-  getDashboard: async () => ({ ...snapshot, rows: [], aggregates: {} }),
-};
+// const emptySource: DashboardDataSource = {
+//   cacheIdentity: 'demo:empty',
+//   getDashboard: async () => ({ ...snapshot, rows: [], aggregates: {} }),
+// };
 const client = new QueryClient();
 function Demo() {
-  return <main className="mx-auto max-w-5xl space-y-8 px-6 py-12">
+  return <main className="mx-auto max-w-[1800px]  px-6 py-12 space-y-8 px-6 py-12">
     <header className="space-y-2">
       <p className="text-sm font-medium uppercase tracking-widest text-slate-500">Dashboard engine · Beta</p>
       <h1 className="text-3xl font-semibold tracking-tight">One schema. Any dashboard.</h1>
       <p className="text-slate-600">Read-only projections, automatically rendered. This demo uses in-memory data only.</p>
     </header>
-    <Dashboard.Root dataSource={source} dashboardId="inventory" locale="en-US">
+    <Dashboard.Root dataSource={source} dashboardId="inventory" locale="en-US" isRowActionsEnabled={true} refetchOnWindowFocus={false}>
       <section className="rounded-lg border bg-white">
         <Dashboard.Toolbar />
         <Dashboard.Table>
@@ -53,12 +58,12 @@ function Demo() {
         </Dashboard.Table>
       </section>
     </Dashboard.Root>
-    <Dashboard.Root dataSource={emptySource} dashboardId="inventory" >
+    {/* <Dashboard.Root dataSource={source} dashboardId="inventory" isRowActionsEnabled={true} refetchOnWindowFocus={false}>
       <section className="rounded-lg border bg-white">
         <Dashboard.Toolbar className="border-b px-4 py-3 font-semibold">Composable layout · Empty state</Dashboard.Toolbar>
         <Dashboard.Table />
       </section>
-    </Dashboard.Root>
+    </Dashboard.Root> */}
   </main>;
 }
 createRoot(document.getElementById('root')!).render(

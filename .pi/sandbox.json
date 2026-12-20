@@ -1,0 +1,7 @@
+{
+  "filesystem": {
+    "allowRead": [
+      "/home/omaha/.agents/skills/herdr/SKILL.md"
+    ]
+  }
+}

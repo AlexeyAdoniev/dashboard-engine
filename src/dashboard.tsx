@@ -1,4 +1,4 @@
-import type { ComponentProps } from 'react';
+import { useId, type ComponentProps } from 'react';
 import { DashboardRoot, useDashboardDependencies, useDashboardQuery, useDashboardSchema, useDashboardTable, type DashboardRootProps } from './controller';
 import { defaultSlots, Header, Body, TableRow, Cell } from './presentation';
 import { Table as TablePrimitive, TableFooter, TableRow as FooterRow, TableCell } from './components/ui/table';
@@ -11,32 +11,41 @@ export function DashboardToolbar({ children, ...props }: ComponentProps<'div'>) 
 export function DashboardTable({ children }: Pick<ComponentProps<'table'>, 'children'>) {
   const query = useDashboardQuery();
   const table = useDashboardTable();
-  const { slots: overrides, renderers, locale } = useDashboardDependencies();
+  const { slots: overrides, renderers, locale, isRowActionsEnabled } = useDashboardDependencies();
+  const selectionName = useId();
   const slots = { ...defaultSlots, ...overrides };
   if (query.isPending) return <slots.Loading />;
   if (query.isError) return <slots.Error error={query.error} onRetry={() => { void query.refetch(); }} />;
   if (query.data.rows.length === 0) return <slots.Empty />;
-  return <TablePrimitive aria-label={query.data.schema.title ?? query.data.schema.dashboardId}>
-    <slots.Header headerGroups={table.getHeaderGroups()} />
-    <slots.Body rows={table.getRowModel().rows} RowComponent={slots.Row} CellComponent={slots.Cell}
-      renderers={renderers} locale={locale} />
-    {children}
-  </TablePrimitive>;
+  return <div className="relative">
+    <div inert={query.isFetching}>
+      <TablePrimitive aria-label={query.data.schema.title ?? query.data.schema.dashboardId} aria-busy={query.isFetching}>
+        <slots.Header headerGroups={table.getHeaderGroups()} isRowActionsEnabled={isRowActionsEnabled} />
+        <slots.Body rows={table.getRowModel().rows} RowComponent={slots.Row} CellComponent={slots.Cell}
+          renderers={renderers} locale={locale} selectionName={selectionName} />
+        {children}
+      </TablePrimitive>
+    </div>
+    {query.isFetching ? <div aria-hidden="true" data-slot="reload-overlay"
+      className="absolute inset-0 bg-white/60" /> : null}
+  </div>;
 }
 export type DashboardFooterProps = ComponentProps<'tfoot'>;
 export function DashboardFooter({ children, ...props }: DashboardFooterProps) {
   const { data } = useDashboardQuery();
-  const { locale } = useDashboardDependencies();
+  const { locale, isRowActionsEnabled } = useDashboardDependencies();
   const aggregates = data?.aggregates;
   if (!data || !aggregates) return null;
   return <TableFooter {...props}>
-    <FooterRow>{data.schema.columns.map(column => {
-      const value = Object.hasOwn(aggregates, column.id) ? aggregates[column.id] : null;
-      const content = typeof value === 'number'
-        ? formatNumber(value, column.type === 'number' ? column.options : undefined, locale)
-        : value;
-      return <TableCell key={column.id}>{content}</TableCell>;
-    })}</FooterRow>
+    <FooterRow>
+      {isRowActionsEnabled ? <TableCell /> : null}
+      {data.schema.columns.map(column => {
+        const value = Object.hasOwn(aggregates, column.id) ? aggregates[column.id] : null;
+        const content = typeof value === 'number'
+          ? formatNumber(value, column.type === 'number' ? column.options : undefined, locale)
+          : value;
+        return <TableCell key={column.id}>{content}</TableCell>;
+      })}</FooterRow>
     {children}
   </TableFooter>;
 }

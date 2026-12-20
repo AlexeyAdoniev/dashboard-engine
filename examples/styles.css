@@ -5,4 +5,29 @@
   body { @apply m-0 bg-slate-50 font-sans text-slate-950 antialiased; }
   * { @apply border-slate-200; }
   button { @apply cursor-pointer; }
+  
+  input[type="radio"] {
+    appearance: none;
+    -webkit-appearance: none;
+
+    border: 2px solid #888;
+    border-radius: 3px; /* Square corners */
+
+    cursor: pointer;
+  }
+  
+  input[type="radio"]:checked {
+    background: #2563eb;
+    border-color: #2563eb;
+  }
+  
+  input[type="radio"]:checked::after {
+    content: "✓";
+    display: block;
+    color: white;
+    text-align: center;
+    line-height: 16px;
+    font-size: 14px;
+  }
 }
+
