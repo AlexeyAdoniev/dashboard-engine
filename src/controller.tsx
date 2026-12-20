@@ -3,7 +3,7 @@ import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 import { functionalUpdate, useTable, type ReactTable, type RowSelectionState } from '@tanstack/react-table';
 import { useStore } from 'zustand';
 import { dashboardQueryKey, type DashboardDataSource, type DashboardRow, type DashboardSnapshot } from './contracts';
-import { createColumns, dashboardTableFeatures, type DashboardTableFeatures } from './model';
+import { createColumns, dashboardTableFeatures, getSearchColumns, type DashboardTableFeatures } from './model';
 import { defaultRenderers, type RendererRegistry } from './renderers';
 import { createDashboardStore, type DashboardStore, type DashboardUiState } from './store';
 import { ReloadButton, type DashboardSlots } from './presentation';
@@ -54,6 +54,7 @@ export function DashboardRoot(props: DashboardRootProps) {
     void query.refetch({ cancelRefetch: false });
   };
   const columns = useMemo(() => query.data ? createColumns(query.data.schema.columns) : emptyColumns, [query.data]);
+  const searchColumns = useMemo(() => getSearchColumns(query.data?.schema), [query.data]);
   const isRowActionsEnabled = props.isRowActionsEnabled ?? false;
   const selectionScope = JSON.stringify([props.dataSource.cacheIdentity, props.dashboardId, query.data?.schema.rowIdField]);
   const [selection, setSelection] = useState<{ scope: string; ids: RowSelectionState }>(() => ({
@@ -75,6 +76,15 @@ export function DashboardRoot(props: DashboardRootProps) {
     data: query.data?.rows ?? emptyRows,
     columns,
     getRowId: row => String(row[query.data!.schema.rowIdField]),
+    getColumnCanGlobalFilter: column => searchColumns.some(searchColumn => searchColumn.id === column.id),
+    globalFilterFn: (row, columnId, filterValue: string) => {
+      const column = searchColumns.find(searchColumn => searchColumn.id === columnId);
+      if (!column) return false;
+      const value = String(row.original[column.field]);
+      const search = filterValue.toLowerCase();
+      return value.toLowerCase().includes(search)
+        || (column.type === 'status' && !!column.options.values[value]?.label.toLowerCase().includes(search));
+    },
     enableRowSelection: isRowActionsEnabled,
     enableMultiRowSelection: false,
     enableSubRowSelection: false,

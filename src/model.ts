@@ -1,5 +1,5 @@
-import { metaHelper, rowSelectionFeature, tableFeatures, type ColumnDef } from '@tanstack/table-core';
-import type { DashboardColumn, DashboardRow, DateOptions, NumberOptions } from './contracts';
+import { columnFilteringFeature, createFilteredRowModel, globalFilteringFeature, metaHelper, rowSelectionFeature, tableFeatures, type ColumnDef } from '@tanstack/table-core';
+import type { DashboardColumn, DashboardRow, DashboardSchema, DateOptions, NumberOptions } from './contracts';
 
 export function formatNumber(value: number, options?: NumberOptions, locale?: string): string {
   return new Intl.NumberFormat(locale, options).format(value);
@@ -18,9 +18,17 @@ export function formatDate(value: string, options?: DateOptions, locale?: string
 // Metadata is scoped to this dashboard table; row actions opt in to selection.
 export const dashboardTableFeatures = tableFeatures({
   rowSelectionFeature,
+  columnFilteringFeature,
+  globalFilteringFeature,
+  filteredRowModel: createFilteredRowModel(),
   columnMeta: metaHelper<{ dashboardColumn: DashboardColumn }>(),
 });
 export type DashboardTableFeatures = typeof dashboardTableFeatures;
+
+export function getSearchColumns(schema: DashboardSchema | undefined): readonly DashboardColumn[] {
+  return schema?.columns.filter(column => schema.searchColumns?.includes(column.id)
+    && (column.type === 'text' || column.type === 'number' || column.type === 'status')) ?? [];
+}
 
 export function createColumns(columns: readonly DashboardColumn[]): ColumnDef<DashboardTableFeatures, DashboardRow>[] {
   return columns.map(column => ({

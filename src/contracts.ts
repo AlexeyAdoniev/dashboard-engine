@@ -30,6 +30,8 @@ export interface DashboardSchema {
   entity?: string;
   rowIdField: string;
   columns: readonly DashboardColumn[];
+  /** Searchable column IDs; only text, number and status columns participate. */
+  searchColumns?: readonly string[];
 }
 export type AggregateValue = string | number | null;
 /** API-calculated values keyed by column ID, not field name. */
