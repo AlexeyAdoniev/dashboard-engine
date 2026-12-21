@@ -31,3 +31,7 @@ The convenience component supplies the toolbar and table if children are omitted
 - **Hooks**: `useDashboardSchema`, `useDashboardRows`, `useDashboardFetchingStatus`, `useDashboardTable`. Hooks must be used under Root.
 
 See exported prop interfaces in [`src/presentation.tsx`](../src/presentation.tsx) for custom presentational parts and [`examples/demo.tsx`](../examples/demo.tsx) for a complete runnable example.
+
+## Source layout
+
+[`src/dashboard.tsx`](../src/dashboard.tsx) assembles the public namespace and preserves the named exports. Each top-level namespace member has its own module in [`src/dashboard/`](../src/dashboard/): `root.tsx`, `toolbar.tsx`, `actions.tsx`, `control.tsx`, `table.tsx`, and `footer.tsx`. `automatic.tsx` defines the default layout, `virtual-body.tsx` handles virtual row rendering, and `shared.ts` contains shared virtualization types and helpers. The Root module re-exports the existing controller Root, keeping query and state ownership in the controller. Table's Header/Body/Row/Cell remain query-independent presentation components.

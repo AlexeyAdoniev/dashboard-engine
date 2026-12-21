@@ -43,7 +43,7 @@ const snapshot: DashboardSnapshot = {
     { sku: 'KB-001', name: 'Mechanical keyboard', stock: 42, price: 129, updated: '2026-10-12', status: 'available' },
     { sku: 'MS-002', name: 'Wireless mouse', stock: 5, price: 49.5, updated: '2026-10-13', status: 'low' },
     { sku: 'DS-003', name: 'Laptop stand', stock: 0, price: 79, updated: '2026-10-14', status: 'unavailable' },
-    ...Array.from({ length: 97 }, (_, index) => ({
+    ...Array.from({ length: 92 }, (_, index) => ({
       sku: `IT-${String(index + 4).padStart(3, '0')}`,
       name: `Inventory item ${String(index + 4).padStart(3, '0')}`,
       stock: index % 50,
@@ -105,7 +105,7 @@ function Demo() {
         <Dashboard.Toolbar />
         <Dashboard.Control canAddEntity className='products-dashboard' />
         <Dashboard.Actions />
-        <Dashboard.Table virtualization={{ heightPx: 480 }}>
+        <Dashboard.Table /*virtualization={{ heightPx: 480 }}*/>
           <Dashboard.Footer />
         </Dashboard.Table>
       </section>
