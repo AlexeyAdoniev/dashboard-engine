@@ -6,7 +6,7 @@ import { formatDate, formatNumber } from './model';
 export interface RendererProps<Value, Options> {
   value: Value;
   options: Options;
-  locale: string | undefined;
+  locale?: string | undefined;
 }
 export interface RendererRegistry {
   text: (props: RendererProps<string, undefined>) => ReactNode;

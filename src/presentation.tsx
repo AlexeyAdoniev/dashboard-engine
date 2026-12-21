@@ -15,21 +15,18 @@ export interface BodyProps {
   RowComponent: ComponentType<RowProps>;
   CellComponent: ComponentType<CellProps>;
   renderers: RendererRegistry;
-  locale: string | undefined;
 }
 export interface RowProps {
   selectionName?: string;
   row: Row<DashboardTableFeatures, DashboardRow>;
   CellComponent: ComponentType<CellProps>;
   renderers: RendererRegistry;
-  locale: string | undefined;
 }
 export interface CellProps {
   value: string | number;
   row: DashboardRow;
   column: DashboardColumn;
   renderers: RendererRegistry;
-  locale: string | undefined;
 }
 function Spinner() {
   return <svg aria-hidden="true" viewBox="0 0 24 24" fill="none"
@@ -76,6 +73,13 @@ export function TableRow({ row, CellComponent, selectionName, ...props }: RowPro
     className={isSelected ? 'bg-blue-50 hover:bg-blue-50' : undefined}>
     {canSelect ? <Ui.TableCell>
       <input type="radio" name={selectionName} aria-label={`Select row ${row.id}`} checked={isSelected}
+        onClick={() => { if (isSelected) row.toggleSelected(false); }}
+        onKeyDown={event => {
+          if (event.key === ' ' && isSelected) {
+            event.preventDefault();
+            row.toggleSelected(false);
+          }
+        }}
         onChange={row.getToggleSelectedHandler()} className="size-5 accent-blue-600 focus-visible:outline-2" />
     </Ui.TableCell> : null}
     {row.getAllCells().map(cell => (
@@ -83,13 +87,13 @@ export function TableRow({ row, CellComponent, selectionName, ...props }: RowPro
         column={cell.column.columnDef.meta!.dashboardColumn} {...props} />
     ))}</Ui.TableRow>;
 }
-export function Cell({ value, column, renderers, locale }: CellProps) {
+export function Cell({ value, column, renderers }: CellProps) {
   let content: ReactNode;
   switch (column.type) {
-    case 'text': content = renderers.text({ value: value as string, options: undefined, locale }); break;
-    case 'number': content = renderers.number({ value: value as number, options: column.options, locale }); break;
-    case 'date': content = renderers.date({ value: value as string, options: column.options, locale }); break;
-    case 'status': content = renderers.status({ value: value as string, options: column.options, locale }); break;
+    case 'text': content = renderers.text({ value: value as string, options: undefined }); break;
+    case 'number': content = renderers.number({ value: value as number, options: column.options }); break;
+    case 'date': content = renderers.date({ value: value as string, options: column.options }); break;
+    case 'status': content = renderers.status({ value: value as string, options: column.options }); break;
   }
   return <Ui.TableCell>{content}</Ui.TableCell>;
 }

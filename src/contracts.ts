@@ -30,6 +30,8 @@ export interface DashboardSchema {
   entity?: string;
   rowIdField: string;
   columns: readonly DashboardColumn[];
+  /** Filterable column IDs; only text, number and status columns participate. */
+  filterColumns?: readonly string[];
 }
 export type AggregateValue = string | number | null;
 /** API-calculated values keyed by column ID, not field name. */
@@ -43,6 +45,8 @@ export interface DashboardDataSource {
   /** Stable, non-secret identity including any tenant/auth scope. */
   cacheIdentity: string;
   getDashboard(dashboardId: string, signal: AbortSignal): Promise<DashboardSnapshot>;
+  /** Return a complete row, including its stable ID and server-owned fields. */
+  createRow?(dashboardId: string, values: DashboardRow, signal: AbortSignal): Promise<DashboardRow>;
 }
 export class DashboardRequestError extends Error {
   override name = 'DashboardRequestError';

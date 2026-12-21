@@ -13,12 +13,12 @@ describe('pure schema mapping and formatting', () => {
     expect(columns[0]?.field).toBe('customer.name');
   });
 
-  it('formats fractions, zero, currency, and locale', () => {
-    const locale = 'en-US';
+  it('formats fractions, zero, currency', () => {
 
-    const percent = formatNumber(0.25, { style: 'percent' }, locale);
-    const zero = formatNumber(0, undefined, locale);
-    const currency = formatNumber(450.5, { style: 'currency', currency: 'USD' }, locale);
+
+    const percent = formatNumber(0.25, { style: 'percent' });
+    const zero = formatNumber(0, undefined);
+    const currency = formatNumber(450.5, { style: 'currency', currency: 'USD' });
     const decimal = formatNumber(1234.5, undefined, 'de-DE');
 
     expect(percent).toBe('25%');

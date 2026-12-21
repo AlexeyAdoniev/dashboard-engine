@@ -167,7 +167,7 @@ Beta assumes these invariants are satisfied. Runtime schema validation, corrupte
 Provide a default Dashboard convenience component and a composable interface using the same root/controller.
 
 - Dashboard.Root: receives DataSource, dashboard ID, optional external state control, locale and custom renderer/slot overrides; initializes the store and query integration and provides context.
-  - Dashboard.Toolbar: optional structural slot for heading and future controls; no beta search/filter/action UI.
+  - Dashboard.Toolbar: optional structural slot for heading and future controls; no beta filter/filter/action UI.
   - Dashboard.Table: reads the schema, rows and table model via focused hooks.
     - Table.Header: receives header model.
     - Table.Body: receives row models.
@@ -197,7 +197,7 @@ The renderer registry maps text, number, date and status to default frontend ren
 
 ## 8. TODO — explicitly out of beta scope
 
-- Searching, sorting, filtering and pagination (prefer server-side semantics for large datasets).
+- Filtering, sorting, filtering and pagination (prefer server-side semantics for large datasets).
 - Row, bulk and dashboard actions.
 - React Error Boundary.
 - Virtualization.

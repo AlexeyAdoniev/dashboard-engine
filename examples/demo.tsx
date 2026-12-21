@@ -2,6 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Dashboard, type DashboardDataSource, type DashboardSnapshot } from '../src';
+import { nativeStatusInput } from './status-input';
 import './styles.css';
 
 
@@ -11,17 +12,31 @@ const snapshot: DashboardSnapshot = {
     version: 1,
     dashboardId: 'inventory',
     title: 'Inventory overview',
+    entity: 'Item',
     rowIdField: 'sku',
+    filterColumns: ['product'],
     columns: [
       { id: 'product', field: 'name', label: 'Product', type: 'text' },
       { id: 'stock', field: 'stock', label: 'Available', type: 'number' },
+      // { id: 'stock1', field: 'stock', label: 'Available', type: 'number' },
+      // { id: 'stock2', field: 'stock', label: 'Available', type: 'number' },
+      // { id: 'stock3', field: 'stock', label: 'Available', type: 'number' },
+      // { id: 'stock3', field: 'stock', label: 'Available', type: 'number' },
+      // { id: 'stock4', field: 'stock', label: 'Available', type: 'number' },
+      // { id: 'stock5', field: 'stock', label: 'Available', type: 'number' },
+      // { id: 'stock6', field: 'stock', label: 'Available', type: 'number' },
       { id: 'price', field: 'price', label: 'Unit price', type: 'number', options: { style: 'currency', currency: 'USD' } },
       { id: 'updated', field: 'updated', label: 'Last updated', type: 'date' },
-      { id: 'status', field: 'status', label: 'Availability', type: 'status', options: { values: {
-        available: { label: 'In stock', variant: 'success' },
-        low: { label: 'Low stock', variant: 'warning' },
-        unavailable: { label: 'Out of stock', variant: 'danger' },
-      } } },
+      {
+        id: 'status', field: 'status', label: 'Availability', type: 'status', options: {
+          values: {
+            available: { label: 'In stock', variant: 'success' },
+            low: { label: 'Low stock', variant: 'warning' },
+            unavailable: { label: 'Out of stock', variant: 'danger' },
+          },
+        },
+      },
+
     ],
   },
   rows: [
@@ -31,11 +46,19 @@ const snapshot: DashboardSnapshot = {
   ],
   aggregates: { product: 'Totals', stock: 47, price: null },
 };
+let serverSnapshot = snapshot;
 const source: DashboardDataSource = {
   cacheIdentity: 'demo:inventory',
   getDashboard: async () => {
-    await new Promise((r) => setTimeout(r,300));
-    return snapshot;
+    await new Promise((r) => setTimeout(r, 300));
+    return serverSnapshot;
+  },
+  createRow: async (_dashboardId, values, signal) => {
+    await new Promise(resolve => setTimeout(resolve, 300));
+    signal.throwIfAborted();
+    const row = { ...values, sku: crypto.randomUUID(), updated: new Date().toISOString() };
+    serverSnapshot = { ...serverSnapshot, rows: [...serverSnapshot.rows, row] };
+    return row;
   },
 };
 // const emptySource: DashboardDataSource = {
@@ -43,21 +66,25 @@ const source: DashboardDataSource = {
 //   getDashboard: async () => ({ ...snapshot, rows: [], aggregates: {} }),
 // };
 const client = new QueryClient();
+const inputs = { status: nativeStatusInput };
 function Demo() {
   return <main className="mx-auto max-w-[1800px]  px-6 py-12 space-y-8 px-6 py-12">
     <header className="space-y-2">
       <p className="text-sm font-medium uppercase tracking-widest text-slate-500">Dashboard engine · Beta</p>
       <h1 className="text-3xl font-semibold tracking-tight">One schema. Any dashboard.</h1>
-      <p className="text-slate-600">Read-only projections, automatically rendered. This demo uses in-memory data only.</p>
+      <p className="text-slate-600">Schema-driven tables with a create drawer. New Item saves to an in-memory mock server. Select a row to show Edit (placeholder) and Delete. Delete opens a confirmation modal; both modal buttons only close it for now. Click the row's radio again or press Space to unselect.</p>
     </header>
-    <Dashboard.Root dataSource={source} dashboardId="inventory" locale="en-US" isRowActionsEnabled={true} refetchOnWindowFocus={false}>
+    <Dashboard.Root dataSource={source} dashboardId="inventory" inputs={inputs} isRowActionsEnabled={true} refetchOnWindowFocus={false}>
       <section className="rounded-lg border bg-white">
         <Dashboard.Toolbar />
-        <Dashboard.Table>
+        <Dashboard.Control canAddEntity className='products-dashboard' />
+        <Dashboard.Actions />
+        <Dashboard.Table >
           <Dashboard.Footer />
         </Dashboard.Table>
       </section>
     </Dashboard.Root>
+    <Dashboard dataSource={source} dashboardId="inventory1" inputs={inputs} isRowActionsEnabled={true} refetchOnWindowFocus={false} />
     {/* <Dashboard.Root dataSource={source} dashboardId="inventory" isRowActionsEnabled={true} refetchOnWindowFocus={false}>
       <section className="rounded-lg border bg-white">
         <Dashboard.Toolbar className="border-b px-4 py-3 font-semibold">Composable layout · Empty state</Dashboard.Toolbar>

@@ -5,6 +5,11 @@
   body { @apply m-0 bg-slate-50 font-sans text-slate-950 antialiased; }
   * { @apply border-slate-200; }
   button { @apply cursor-pointer; }
+
+   .products-dashboard {
+     --dashboard-accent: #7c3aed;
+     --dashboard-accent-foreground: #fff;
+   }
   
   input[type="radio"] {
     appearance: none;

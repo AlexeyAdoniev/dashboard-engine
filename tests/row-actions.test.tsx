@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { userEvent } from 'vitest/browser';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { page, userEvent } from 'vitest/browser';
+import { cleanup, render } from 'vitest-browser-react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { Dashboard, useDashboardRowActions, type DashboardDataSource } from '../src';
@@ -12,8 +12,8 @@ function mount(children: ReactNode) {
   clients.push(client);
   return render(<QueryClientProvider client={client}>{children}</QueryClientProvider>);
 }
-afterEach(() => {
-  cleanup();
+afterEach(async () => {
+  await cleanup();
   clients.splice(0).forEach(client => client.clear());
 });
 function Selection() {
@@ -22,68 +22,165 @@ function Selection() {
     <button type="button" onClick={clearSelection}>Clear selection</button></>;
 }
 function selectedRadio(id: string) {
-  return screen.getByRole('radio', { name: `Select row ${id}` }) as HTMLInputElement;
+  return page.getByRole('radio', { name: `Select row ${id}` });
+}
+function selectedRow(id: string) {
+  return page.getByRole('row').filter({ has: selectedRadio(id) });
 }
 
 describe('beta row actions', () => {
   it('is opt-in and does not change the default table', async () => {
     const source = memorySource();
 
-    mount(<Dashboard dataSource={source} dashboardId="orders" />);
-    await screen.findByRole('table');
+    await mount(<Dashboard dataSource={source} dashboardId="orders" />);
+    await expect.element(page.getByRole('table')).toBeVisible();
 
-    expect(screen.queryByRole('radio')).toBeNull();
-    expect(screen.getAllByRole('columnheader')).toHaveLength(5);
-    expect(screen.getAllByRole('row')[1]?.hasAttribute('aria-selected')).toBe(false);
+    await expect.element(page.getByRole('radio')).not.toBeInTheDocument();
+    await expect.element(page.getByRole('group', { name: 'Row actions' })).not.toBeInTheDocument();
+    await expect.element(page.getByRole('button', { name: 'Edit' })).not.toBeInTheDocument();
+    await expect.element(page.getByRole('button', { name: 'Delete' })).not.toBeInTheDocument();
+    expect(page.getByRole('columnheader').all()).toHaveLength(5);
+    await expect.element(page.getByRole('row').nth(1)).not.toHaveAttribute('aria-selected');
   });
+
+  for (const layout of ['automatic', 'composed'] as const) {
+    for (const buttonName of ['Edit', 'Delete']) {
+      it(`renders ${buttonName} on selection and removes it on deselection in the ${layout} layout`, async () => {
+        const source = memorySource();
+        await mount(layout === 'automatic'
+          ? <Dashboard dataSource={source} dashboardId="orders" isRowActionsEnabled />
+          : <Dashboard.Root dataSource={source} dashboardId="orders" isRowActionsEnabled>
+            <Dashboard.Actions /><Dashboard.Table />
+          </Dashboard.Root>);
+        await expect.element(page.getByRole('table')).toBeVisible();
+        await expect.element(page.getByRole('button', { name: buttonName })).not.toBeInTheDocument();
+
+        await selectedRadio('1002').click();
+
+        const actions = page.getByRole('group', { name: 'Row actions' });
+        await expect.element(actions.getByRole('button', { name: buttonName })).toBeVisible();
+
+        await selectedRadio('1002').click();
+
+        await expect.element(page.getByRole('button', { name: buttonName })).not.toBeInTheDocument();
+        await expect.element(actions).not.toBeInTheDocument();
+      });
+    }
+  }
+
+  for (const layout of ['automatic', 'composed'] as const) {
+    it(`opens Delete confirmation without deleting or changing selection in the ${layout} layout`, async () => {
+      const source = memorySource();
+      const getDashboard = vi.spyOn(source, 'getDashboard');
+      await mount(layout === 'automatic'
+        ? <Dashboard dataSource={source} dashboardId="orders" isRowActionsEnabled />
+        : <Dashboard.Root dataSource={source} dashboardId="orders" isRowActionsEnabled>
+          <Dashboard.Actions /><Dashboard.Table />
+        </Dashboard.Root>);
+      await selectedRadio('1002').click();
+      const requestCount = getDashboard.mock.calls.length;
+      const rowCount = page.getByRole('row').all().length;
+
+      for (const buttonName of ['Cancel', 'Confirm']) {
+        await page.getByRole('button', { name: 'Delete' }).click();
+        const dialog = page.getByRole('dialog', { name: 'Delete selected row?' });
+        await dialog.getByRole('button', { name: buttonName }).click();
+
+        await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
+        await expect.element(selectedRadio('1002')).toBeChecked();
+        expect(page.getByRole('row').all()).toHaveLength(rowCount);
+        expect(getDashboard).toHaveBeenCalledTimes(requestCount);
+      }
+    });
+  }
 
   it('selects one row in the automatic layout and exposes state to composed consumers', async () => {
     const source = memorySource();
-    const view = mount(<Dashboard dataSource={source} dashboardId="orders" isRowActionsEnabled />);
-    await screen.findByRole('table');
+    const view = await mount(<Dashboard dataSource={source} dashboardId="orders" isRowActionsEnabled />);
 
-    fireEvent.click(selectedRadio('1002'));
+    await selectedRadio('1002').click();
 
-    expect(selectedRadio('1002').checked).toBe(true);
-    expect(selectedRadio('1002').closest('tr')?.getAttribute('aria-selected')).toBe('true');
-    expect(screen.getByRole('columnheader', { name: 'Row actions (beta)' })).toBeTruthy();
+    await expect.element(selectedRadio('1002')).toBeChecked();
+    await expect.element(selectedRow('1002')).toHaveAttribute('aria-selected', 'true');
+    await expect.element(page.getByRole('columnheader', { name: 'Row actions (beta)' })).toBeVisible();
 
-    fireEvent.click(selectedRadio('1001'));
+    await selectedRadio('1001').click();
 
-    expect(selectedRadio('1001').checked).toBe(true);
-    expect(selectedRadio('1002').checked).toBe(false);
-    expect(selectedRadio('1002').closest('tr')?.getAttribute('aria-selected')).toBe('false');
+    await expect.element(selectedRadio('1001')).toBeChecked();
+    await expect.element(selectedRadio('1002')).not.toBeChecked();
+    await expect.element(selectedRow('1002')).toHaveAttribute('aria-selected', 'false');
 
-    view.rerender(<QueryClientProvider client={clients[0]!}>
+    await view.rerender(<QueryClientProvider client={clients[0]!}>
       <Dashboard.Root dataSource={source} dashboardId="orders" isRowActionsEnabled>
         <Selection /><Dashboard.Table />
       </Dashboard.Root>
     </QueryClientProvider>);
-    await screen.findByRole('table');
-    fireEvent.click(selectedRadio('1002'));
+    await selectedRadio('1002').click();
 
-    await waitFor(() => expect(screen.getByTestId('selection').textContent).toBe('1002'));
+    await expect.element(page.getByTestId('selection')).toHaveTextContent('1002');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Clear selection' }));
+    await page.getByRole('button', { name: 'Clear selection' }).click();
 
-    await waitFor(() => expect(screen.getByTestId('selection').textContent).toBe('none'));
-    expect(selectedRadio('1002').checked).toBe(false);
+    await expect.element(page.getByTestId('selection')).toHaveTextContent('none');
+    await expect.element(selectedRadio('1002')).not.toBeChecked();
+  });
+
+  it('clears selection when the selected radio is clicked again in either layout', async () => {
+    const source = memorySource();
+    const view = await mount(<Dashboard dataSource={source} dashboardId="orders" isRowActionsEnabled />);
+
+    await selectedRadio('1002').click();
+    await selectedRadio('1002').click();
+
+    await expect.element(selectedRadio('1002')).not.toBeChecked();
+    await expect.element(selectedRow('1002')).toHaveAttribute('aria-selected', 'false');
+    await expect.element(selectedRow('1002')).not.toHaveClass('bg-blue-50');
+    for (const radio of page.getByRole('radio').all()) {
+      await expect.element(radio).not.toBeChecked();
+    }
+
+    await view.rerender(<QueryClientProvider client={clients[0]!}>
+      <Dashboard.Root dataSource={source} dashboardId="orders" isRowActionsEnabled>
+        <Selection /><Dashboard.Table />
+      </Dashboard.Root>
+    </QueryClientProvider>);
+
+    await selectedRadio('1002').click();
+    await selectedRadio('1002').click();
+
+    await expect.element(page.getByTestId('selection')).toHaveTextContent('none');
+    await expect.element(selectedRadio('1002')).not.toBeChecked();
+
+    await selectedRadio('1001').click();
+
+    await expect.element(page.getByTestId('selection')).toHaveTextContent('1001');
+    await expect.element(selectedRadio('1001')).toBeChecked();
   });
 
   it('supports native keyboard selection without making data cells interactive', async () => {
-    mount(<Dashboard dataSource={memorySource()} dashboardId="orders" isRowActionsEnabled />);
-    await screen.findByRole('table');
-    selectedRadio('1002').focus();
+    await mount(<Dashboard dataSource={memorySource()} dashboardId="orders" isRowActionsEnabled />);
+    await expect.element(selectedRadio('1002')).toBeVisible();
+    selectedRadio('1002').element().focus();
 
     await userEvent.keyboard(' ');
 
-    expect(selectedRadio('1002').checked).toBe(true);
+    await expect.element(selectedRadio('1002')).toBeChecked();
 
     await userEvent.keyboard('{ArrowDown}');
 
-    expect(selectedRadio('1001').checked).toBe(true);
-    expect(selectedRadio('1002').checked).toBe(false);
-    expect(document.activeElement).toBe(selectedRadio('1001'));
+    await expect.element(selectedRadio('1001')).toBeChecked();
+    await expect.element(selectedRadio('1002')).not.toBeChecked();
+    await expect.element(selectedRadio('1001')).toHaveFocus();
+
+    await userEvent.keyboard(' ');
+
+    await expect.element(selectedRadio('1001')).not.toBeChecked();
+    await expect.element(selectedRow('1001')).toHaveAttribute('aria-selected', 'false');
+    await expect.element(selectedRadio('1001')).toHaveFocus();
+
+    await userEvent.keyboard(' ');
+
+    await expect.element(selectedRadio('1001')).toBeChecked();
   });
 
   it('preserves selection through Reload and exposes the refreshed record to future actions', async () => {
@@ -95,62 +192,59 @@ describe('beta row actions', () => {
       const { selectedRow } = useDashboardRowActions();
       return <output data-testid="customer">{selectedRow?.['customer.name'] ?? 'none'}</output>;
     }
-    mount(<Dashboard.Root dataSource={source} dashboardId="orders" isRowActionsEnabled>
+    await mount(<Dashboard.Root dataSource={source} dashboardId="orders" isRowActionsEnabled>
       <SelectedCustomer /><Dashboard.Table />
     </Dashboard.Root>);
-    await screen.findByRole('table');
-    fireEvent.click(selectedRadio('1002'));
+    await selectedRadio('1002').click();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Reload' }));
+    await page.getByRole('button', { name: 'Reload' }).click();
 
-    await waitFor(() => expect(screen.getByTestId('customer').textContent).toBe('Refreshed company'));
-    expect(selectedRadio('1002').checked).toBe(true);
+    await expect.element(page.getByTestId('customer')).toHaveTextContent('Refreshed company');
+    await expect.element(selectedRadio('1002')).toBeChecked();
     expect(getDashboard).toHaveBeenCalledTimes(2);
   });
 
   it('keeps selection independent between roots, including native radio groups', async () => {
     const source = memorySource();
-
-    mount(<>
+    await mount(<>
       <Dashboard dataSource={source} dashboardId="orders" isRowActionsEnabled />
       <Dashboard dataSource={source} dashboardId="orders" isRowActionsEnabled />
     </>);
-    await waitFor(() => expect(screen.getAllByRole('table')).toHaveLength(2));
-    const tables = screen.getAllByRole('table');
-    const first = within(tables[0]!).getByRole('radio', { name: 'Select row 1002' }) as HTMLInputElement;
-    const second = within(tables[1]!).getByRole('radio', { name: 'Select row 1001' }) as HTMLInputElement;
+    await expect.poll(() => page.getByRole('table').all()).toHaveLength(2);
+    const tables = page.getByRole('table');
+    const first = tables.nth(0).getByRole('radio', { name: 'Select row 1002' });
+    const second = tables.nth(1).getByRole('radio', { name: 'Select row 1001' });
 
-    fireEvent.click(first);
-    fireEvent.click(second);
+    await first.click();
+    await second.click();
 
-    expect(first.checked).toBe(true);
-    expect(second.checked).toBe(true);
-    expect(first.name).not.toBe(second.name);
+    await expect.element(first).toBeChecked();
+    await expect.element(second).toBeChecked();
+    expect(first.element().getAttribute('name')).not.toBe(second.element().getAttribute('name'));
   });
 
   it('uses stable IDs across reorder and refresh, and permanently prunes removed rows', async () => {
     const source = memorySource();
     const key = ['dashboard', source.cacheIdentity, 'orders'];
-    mount(<Dashboard.Root dataSource={source} dashboardId="orders" isRowActionsEnabled>
+    await mount(<Dashboard.Root dataSource={source} dashboardId="orders" isRowActionsEnabled>
       <Selection /><Dashboard.Table />
     </Dashboard.Root>);
-    await screen.findByRole('table');
-    fireEvent.click(selectedRadio('1002'));
+    await selectedRadio('1002').click();
 
     clients[0]!.setQueryData(key, { ...snapshot, rows: [...snapshot.rows].reverse() });
 
-    await waitFor(() => expect(screen.getAllByRole('row')[1]?.getAttribute('data-row-id')).toBe('1001'));
-    expect(selectedRadio('1002').checked).toBe(true);
-    expect(screen.getByTestId('selection').textContent).toBe('1002');
+    await expect.element(page.getByRole('row').nth(1)).toHaveAttribute('data-row-id', '1001');
+    await expect.element(selectedRadio('1002')).toBeChecked();
+    await expect.element(page.getByTestId('selection')).toHaveTextContent('1002');
 
     clients[0]!.setQueryData(key, { ...snapshot, rows: snapshot.rows.filter(row => row.id !== '1002') });
 
-    await waitFor(() => expect(screen.getByTestId('selection').textContent).toBe('none'));
+    await expect.element(page.getByTestId('selection')).toHaveTextContent('none');
 
     clients[0]!.setQueryData(key, snapshot);
 
-    await screen.findByRole('radio', { name: 'Select row 1002' });
-    expect(selectedRadio('1002').checked).toBe(false);
+    await expect.element(selectedRadio('1002')).toBeVisible();
+    await expect.element(selectedRadio('1002')).not.toBeChecked();
   });
 
   it('clears selection on dashboard, source scope, ID field and enablement changes', async () => {
@@ -164,58 +258,56 @@ describe('beta row actions', () => {
         </Dashboard.Root>
       </QueryClientProvider>;
     }
-    const view = mount(<Layout />);
-    await screen.findByRole('table');
-    fireEvent.click(selectedRadio('1002'));
+    const view = await mount(<Layout />);
+    await selectedRadio('1002').click();
 
-    view.rerender(<Layout dashboardId="another" />);
+    await view.rerender(<Layout dashboardId="another" />);
 
-    await screen.findByRole('table');
-    expect(screen.getByTestId('selection').textContent).toBe('none');
-    fireEvent.click(selectedRadio('1002'));
+    await expect.element(page.getByRole('table')).toBeVisible();
+    await expect.element(page.getByTestId('selection')).toHaveTextContent('none');
+    await selectedRadio('1002').click();
 
-    view.rerender(<Layout dataSource={memorySource(snapshot, 'other-tenant')} dashboardId="another" />);
+    await view.rerender(<Layout dataSource={memorySource(snapshot, 'other-tenant')} dashboardId="another" />);
 
-    await screen.findByRole('table');
-    expect(screen.getByTestId('selection').textContent).toBe('none');
-    fireEvent.click(selectedRadio('1002'));
+    await expect.element(page.getByRole('table')).toBeVisible();
+    await expect.element(page.getByTestId('selection')).toHaveTextContent('none');
+    await selectedRadio('1002').click();
 
-    view.rerender(<Layout dataSource={memorySource(snapshot, 'other-tenant')} dashboardId="another" isEnabled={false} />);
+    await view.rerender(<Layout dataSource={memorySource(snapshot, 'other-tenant')} dashboardId="another" isEnabled={false} />);
 
-    expect(screen.queryByRole('radio')).toBeNull();
-    expect(screen.getByTestId('selection').textContent).toBe('none');
+    await expect.element(page.getByRole('radio')).not.toBeInTheDocument();
+    await expect.element(page.getByTestId('selection')).toHaveTextContent('none');
 
-    view.rerender(<Layout />);
-    await screen.findByRole('table');
-    expect(selectedRadio('1002').checked).toBe(false);
-    fireEvent.click(selectedRadio('1002'));
+    await view.rerender(<Layout />);
+    await expect.element(selectedRadio('1002')).toBeVisible();
+    await expect.element(selectedRadio('1002')).not.toBeChecked();
+    await selectedRadio('1002').click();
     clients[0]!.setQueryData(['dashboard', source.cacheIdentity, 'orders'], {
       ...snapshot, schema: { ...snapshot.schema, rowIdField: 'otherId' },
       rows: snapshot.rows.map(row => ({ ...row, otherId: row.id! })),
     });
 
-    await waitFor(() => expect(screen.getByTestId('selection').textContent).toBe('none'));
-    expect(selectedRadio('1002').checked).toBe(false);
+    await expect.element(page.getByTestId('selection')).toHaveTextContent('none');
+    await expect.element(selectedRadio('1002')).not.toBeChecked();
   });
 
   it('supports numeric IDs, explicit presentation slots, and aligned aggregate footers', async () => {
     const source = memorySource({
       ...snapshot, rows: [{ ...snapshot.rows[0]!, id: 0 }], aggregates: { customer: 'Totals', amount: 10 },
     });
-
-    mount(<Dashboard.Root dataSource={source} dashboardId="orders" isRowActionsEnabled
+    await mount(<Dashboard.Root dataSource={source} dashboardId="orders" isRowActionsEnabled
       slots={{ Header: Dashboard.Table.Header, Body: Dashboard.Table.Body, Row: Dashboard.Table.Row }}>
       <Selection />
       <Dashboard.Table><Dashboard.Footer data-testid="totals" /></Dashboard.Table>
     </Dashboard.Root>);
-    await screen.findByRole('table');
-    fireEvent.click(selectedRadio('0'));
 
-    expect(selectedRadio('0').checked).toBe(true);
-    expect(screen.getByTestId('selection').textContent).toBe('0');
-    expect(within(screen.getByTestId('totals')).getAllByRole('cell').map(cell => cell.textContent)).toEqual([
+    await selectedRadio('0').click();
+
+    await expect.element(selectedRadio('0')).toBeChecked();
+    await expect.element(page.getByTestId('selection')).toHaveTextContent('0');
+    expect(page.getByTestId('totals').getByRole('cell').elements().map(cell => cell.textContent)).toEqual([
       '', 'Totals', expect.any(String), '', '', '',
     ]);
-    expect(screen.getAllByRole('columnheader')).toHaveLength(6);
+    expect(page.getByRole('columnheader').all()).toHaveLength(6);
   });
 });

@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import {
-  Dashboard, ReloadButton, createDashboardStore,
+  Dashboard, ReloadButton,
   type DashboardDataSource, type DashboardSnapshot, type ErrorProps,
 } from '../src';
 import { snapshot } from './fixtures';
@@ -55,9 +55,8 @@ describe('dashboard reload', () => {
     },
   );
 
-  it('refreshes the complete snapshot without clearing cached data or UI state and blocks duplicate requests', async () => {
+  it('refreshes the complete snapshot without clearing cached data and blocks duplicate requests', async () => {
     const refresh = deferredSnapshot();
-    const store = createDashboardStore('en-US');
     const source: DashboardDataSource = {
       cacheIdentity: 'snapshot-reload',
       getDashboard: vi.fn().mockResolvedValueOnce({ ...snapshot, aggregates: { amount: 450.5 } })
@@ -65,14 +64,16 @@ describe('dashboard reload', () => {
     };
     const updatedSnapshot: DashboardSnapshot = {
       ...snapshot,
-      schema: { ...snapshot.schema, columns: [
-        { id: 'amount', field: 'amount', label: 'Updated amount', type: 'number' },
-        { id: 'customer', field: 'customer.name', label: 'Updated customer', type: 'text' },
-      ] },
+      schema: {
+        ...snapshot.schema, columns: [
+          { id: 'amount', field: 'amount', label: 'Updated amount', type: 'number' },
+          { id: 'customer', field: 'customer.name', label: 'Updated customer', type: 'text' },
+        ]
+      },
       rows: [{ id: '2000', amount: 99, 'customer.name': 'Updated company' }],
       aggregates: { amount: 99, customer: 'Updated totals' },
     };
-    mount(<Dashboard.Root dataSource={source} dashboardId="orders" store={store}>
+    mount(<Dashboard.Root dataSource={source} dashboardId="orders" >
       <Dashboard.Table><Dashboard.Footer data-testid="totals" /></Dashboard.Table>
     </Dashboard.Root>);
     await screen.findByText('Acme Ltd.');
@@ -95,7 +96,6 @@ describe('dashboard reload', () => {
     expect(screen.getAllByRole('row')[1]?.getAttribute('data-row-id')).toBe('2000');
     expect(within(screen.getByTestId('totals')).getByText('Updated totals')).toBeTruthy();
     expect(screen.queryByText('Acme Ltd.')).toBeNull();
-    expect(store.getState().locale).toBe('en-US');
   });
 
   it('keeps reload available with overridden pending, empty and error slots and recovers from failures', async () => {
