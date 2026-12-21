@@ -47,6 +47,8 @@ export interface DashboardDataSource {
   getDashboard(dashboardId: string, signal: AbortSignal): Promise<DashboardSnapshot>;
   /** Return a complete row, including its stable ID and server-owned fields. */
   createRow?(dashboardId: string, values: DashboardRow, signal: AbortSignal): Promise<DashboardRow>;
+  /** Update editable field values by stable ID; preserve that ID and omitted server-owned fields. */
+  updateRow?(dashboardId: string, rowId: string | number, values: DashboardRow, signal: AbortSignal): Promise<void>;
   /** Delete by the stable string/number value in schema.rowIdField. */
   deleteRow?(dashboardId: string, rowId: string | number, signal: AbortSignal): Promise<void>;
 }

@@ -2,7 +2,7 @@
 
 The example uses `source` from [Automatic rendering](getting-started.md).
 
-Enable `isRowActionsEnabled` on either `Dashboard` or `Dashboard.Root` to add a **Row actions (beta)** column. Labeled native radio controls support single-row keyboard selection, and the selected row is highlighted. In the automatic layout, a **Row actions** block appears above the table only while a row is selected. It contains an **Edit** placeholder and, only when the data source provides `deleteRow`, a **Delete** button that opens the [confirm modal](confirm-modal.md). Confirm deletes the selected row; Cancel and Escape close the modal without changing data or selection. Click the selected radio again, or press Space while it is focused, to clear selection. Arrow keys continue to move selection between rows. Deletion is never triggered by selection alone.
+Enable `isRowActionsEnabled` on either `Dashboard` or `Dashboard.Root` to add a **Row actions (beta)** column. Labeled native radio controls support single-row keyboard selection, and the selected row is highlighted. In the automatic layout, a **Row actions** block appears above the table only while a row is selected. It contains **Edit** (disabled unless the data source provides `updateRow`) and, only when the data source provides `deleteRow`, a **Delete** button that opens the [confirm modal](confirm-modal.md). Confirm deletes the selected row; Cancel and Escape close the modal without changing data or selection. Click the selected radio again, or press Space while it is focused, to clear selection. Arrow keys continue to move selection between rows. Deletion is never triggered by selection alone.
 
 ```tsx
 <Dashboard.Root dataSource={source} dashboardId="products" isRowActionsEnabled>
@@ -19,9 +19,35 @@ function SelectedProduct() {
 }
 ```
 
-In composed layouts, place `Dashboard.Actions` above `Dashboard.Table` (or elsewhere inside the same Root). The block unmounts on deselection and renders nothing when row actions are disabled. `DashboardActions` is also a named export. Edit remains a placeholder and does not open a form. Deselecting the row unmounts the action controls and dismisses any open confirmation.
+In composed layouts, place `Dashboard.Actions` above `Dashboard.Table` (or elsewhere inside the same Root). The block unmounts on deselection and renders nothing when row actions are disabled. `DashboardActions` is also a named export. Edit opens a populated [create-style drawer](entity-form.md) immediately, without a confirmation step. Deselecting the row unmounts the action controls and dismisses any open drawer or confirmation.
 
 Import `useDashboardRowActions` from the public API. It returns the selected loaded record (or `undefined`) and `clearSelection`. Selection belongs to each Root, independently of shared Query caches. Stable string/number IDs preserve selection across reloads and row reordering; disappearing rows, changed dashboard/source cache identity or row-ID field, and disabling the feature clear selection. Unmounting also clears it. There is no select-all, bulk selection, or selection persistence.
+
+## Editing rows
+
+Implement optional `updateRow` to enable Edit in either layout. Omit it to keep Edit disabled; existing read-only and create/delete-only sources remain valid.
+
+```tsx
+const editableSource: DashboardDataSource = {
+  ...source,
+  async updateRow(dashboardId, rowId, values, signal) {
+    const response = await fetch(`/api/dashboards/${encodeURIComponent(dashboardId)}/rows/${encodeURIComponent(rowId)}`, {
+      method: 'PATCH', signal,
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(values),
+    });
+    if (!response.ok) throw new Error('Could not update the row.');
+  },
+};
+```
+
+`updateRow(dashboardId, rowId, values, signal)` returns `Promise<void>`. The ID is the original string or number from `schema.rowIdField`, including numeric zero. Values contain only rendered editable fields, keyed by literal field names, not column IDs. Preserve the stable ID and omitted server-owned fields on the server; subsequent reads must reflect the update.
+
+The drawer starts with the selected record's values and uses the create form's input registry, validation, schema order and accent color. Text and number fields are included by default; status requires an injected input, and dates are skipped. The row-ID field is never editable or submitted. Every rendered field is required, numbers become finite numeric values, and status values remain schema codes. With no supported editable fields Save is disabled. No request occurs on opening or typing. Reopening takes a fresh draft from the currently loaded selected row.
+
+Pending updates disable fields and Save, but Cancel and Escape remain available. Failures are normalized to `Error`, shown as an alert, and preserve the draft and selection for retry. Updates are not automatically retried. Cancel, Escape, selection/scope changes and unmount discard the draft, abort the request and ignore late success. Honor the signal; cancellation cannot undo a write already committed by the server.
+
+On success, the matching Query request is cancelled and the **full snapshot** is invalidated/refetched, including schema, row order and server-calculated aggregates. Save stays pending until refresh finishes, then the drawer closes. No partial response is merged and no aggregates are calculated locally. Selection survives by stable ID unless the refreshed snapshot removes that row. Other Roots sharing the query key see the refreshed snapshot; unrelated dashboards are not invalidated. Refresh failures use the dashboard's existing query error/retry UI. Create and Delete retain their existing lifecycles.
 
 ## Deleting rows
 

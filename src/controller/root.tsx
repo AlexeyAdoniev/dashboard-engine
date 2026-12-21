@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { dashboardQueryKey, type DashboardDataSource } from '../contracts';
 import { defaultRenderers, type RendererRegistry } from '../renderers';
 import { defaultInputs, type InputRegistry } from '../inputs';
+import { DashboardErrorBoundary } from '../error-boundary';
 import { ReloadButton, type DashboardSlots } from '../presentation';
 import { DependenciesContext, QueryContext, TableContext, type Dependencies } from './context';
 import { useDashboardTableModel } from './use-dashboard-table';
@@ -20,6 +21,10 @@ export interface DashboardRootProps {
 }
 
 export function DashboardRoot(props: DashboardRootProps) {
+  return <DashboardErrorBoundary><DashboardRootContent {...props} /></DashboardErrorBoundary>;
+}
+
+function DashboardRootContent(props: DashboardRootProps) {
   const query = useQuery({
     queryKey: dashboardQueryKey(props.dataSource, props.dashboardId),
     queryFn: ({ signal }) => props.dataSource.getDashboard(props.dashboardId, signal),
