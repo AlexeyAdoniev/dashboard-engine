@@ -46,7 +46,7 @@ describe('beta row actions', () => {
   for (const layout of ['automatic', 'composed'] as const) {
     for (const buttonName of ['Edit', 'Delete']) {
       it(`renders ${buttonName} on selection and removes it on deselection in the ${layout} layout`, async () => {
-        const source = memorySource();
+        const source = { ...memorySource(), deleteRow: vi.fn().mockResolvedValue(undefined) };
         await mount(layout === 'automatic'
           ? <Dashboard dataSource={source} dashboardId="orders" isRowActionsEnabled />
           : <Dashboard.Root dataSource={source} dashboardId="orders" isRowActionsEnabled>
@@ -69,30 +69,96 @@ describe('beta row actions', () => {
   }
 
   for (const layout of ['automatic', 'composed'] as const) {
-    it(`opens Delete confirmation without deleting or changing selection in the ${layout} layout`, async () => {
-      const source = memorySource();
-      const getDashboard = vi.spyOn(source, 'getDashboard');
+    it(`deletes only after confirmation in the ${layout} layout`, async () => {
+      let data = snapshot;
+      const deleteRow = vi.fn<NonNullable<DashboardDataSource['deleteRow']>>(async (_dashboardId, rowId) => {
+        data = { ...data, rows: data.rows.filter(row => row.id !== rowId) };
+      });
+      const source = { ...memorySource(), getDashboard: vi.fn(async () => data), deleteRow };
       await mount(layout === 'automatic'
         ? <Dashboard dataSource={source} dashboardId="orders" isRowActionsEnabled />
         : <Dashboard.Root dataSource={source} dashboardId="orders" isRowActionsEnabled>
           <Dashboard.Actions /><Dashboard.Table />
         </Dashboard.Root>);
       await selectedRadio('1002').click();
-      const requestCount = getDashboard.mock.calls.length;
+      const requestCount = source.getDashboard.mock.calls.length;
       const rowCount = page.getByRole('row').all().length;
 
-      for (const buttonName of ['Cancel', 'Confirm']) {
-        await page.getByRole('button', { name: 'Delete' }).click();
-        const dialog = page.getByRole('dialog', { name: 'Delete selected row?' });
-        await dialog.getByRole('button', { name: buttonName }).click();
+      await page.getByRole('button', { name: 'Delete' }).click();
+      await page.getByRole('button', { name: 'Cancel', exact: true }).click();
 
-        await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
-        await expect.element(selectedRadio('1002')).toBeChecked();
-        expect(page.getByRole('row').all()).toHaveLength(rowCount);
-        expect(getDashboard).toHaveBeenCalledTimes(requestCount);
-      }
+      await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
+      await expect.element(selectedRadio('1002')).toBeChecked();
+      expect(page.getByRole('row').all()).toHaveLength(rowCount);
+      expect(deleteRow).not.toHaveBeenCalled();
+      expect(source.getDashboard).toHaveBeenCalledTimes(requestCount);
+
+      await page.getByRole('button', { name: 'Delete' }).click();
+      expect(deleteRow).not.toHaveBeenCalled();
+      await page.getByRole('button', { name: 'Confirm', exact: true }).click();
+
+      await expect.element(selectedRadio('1002')).not.toBeInTheDocument();
+      await expect.element(selectedRadio('1001')).toBeVisible();
+      await expect.element(page.getByRole('group', { name: 'Row actions' })).not.toBeInTheDocument();
+      expect(deleteRow).toHaveBeenCalledExactlyOnceWith('orders', '1002', expect.any(AbortSignal));
+      await expect.poll(() => source.getDashboard.mock.calls.length).toBe(requestCount + 1);
     });
   }
+
+  for (const layout of ['automatic', 'composed'] as const) {
+    it(`hides Delete when the data source has no deleteRow in the ${layout} layout`, async () => {
+      const source = memorySource();
+      await mount(layout === 'automatic'
+        ? <Dashboard dataSource={source} dashboardId="orders" isRowActionsEnabled />
+        : <Dashboard.Root dataSource={source} dashboardId="orders" isRowActionsEnabled>
+          <Dashboard.Actions /><Dashboard.Table />
+        </Dashboard.Root>);
+
+      await selectedRadio('1002').click();
+
+      await expect.element(page.getByRole('button', { name: 'Edit' })).toBeVisible();
+      await expect.element(page.getByRole('button', { name: 'Delete' })).not.toBeInTheDocument();
+    });
+  }
+
+  it('blocks repeat confirmation while pending and shows deletion failures without removing the row', async () => {
+    let rejectDelete!: (reason: unknown) => void;
+    const deleteRow = vi.fn<NonNullable<DashboardDataSource['deleteRow']>>(() =>
+      new Promise((_resolve, reject) => { rejectDelete = reject; }));
+    const source = { ...memorySource(), deleteRow };
+    await mount(<Dashboard dataSource={source} dashboardId="orders" isRowActionsEnabled />);
+    await selectedRadio('1002').click();
+    await page.getByRole('button', { name: 'Delete' }).click();
+
+    await page.getByRole('button', { name: 'Confirm', exact: true }).click();
+
+    await expect.element(page.getByRole('button', { name: 'Confirm', exact: true })).toBeDisabled();
+    await expect.element(page.getByRole('button', { name: 'Cancel', exact: true })).toBeDisabled();
+    await userEvent.keyboard('{Escape}');
+    await expect.element(page.getByRole('dialog')).toBeVisible();
+    expect(deleteRow).toHaveBeenCalledTimes(1);
+
+    rejectDelete('Deletion failed');
+
+    await expect.element(page.getByRole('alert')).toHaveTextContent('Deletion failed');
+    await expect.element(page.getByRole('button', { name: 'Confirm', exact: true })).toBeEnabled();
+    await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await expect.element(selectedRadio('1002')).toBeChecked();
+  });
+
+  it('passes numeric zero IDs from a custom row ID field to deleteRow', async () => {
+    const deleteRow = vi.fn<NonNullable<DashboardDataSource['deleteRow']>>().mockResolvedValue(undefined);
+    const data = { ...snapshot, schema: { ...snapshot.schema, rowIdField: 'sku' },
+      rows: [{ ...snapshot.rows[0]!, sku: 0 }] };
+    const source = { ...memorySource(data), deleteRow };
+    await mount(<Dashboard dataSource={source} dashboardId="orders" isRowActionsEnabled />);
+    await selectedRadio('0').click();
+    await page.getByRole('button', { name: 'Delete' }).click();
+
+    await page.getByRole('button', { name: 'Confirm', exact: true }).click();
+
+    expect(deleteRow).toHaveBeenCalledExactlyOnceWith('orders', 0, expect.any(AbortSignal));
+  });
 
   it('selects one row in the automatic layout and exposes state to composed consumers', async () => {
     const source = memorySource();

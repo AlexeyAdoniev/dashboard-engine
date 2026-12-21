@@ -150,7 +150,7 @@ Define a discriminated union by column type in the eventual TypeScript contract 
 | Date | ISO 8601 datetime with explicit offset or YYYY-MM-DD calendar date | Format: date or datetime; timeZone for timestamps |
 | Status | String code | Required map of code to label and semantic variant: neutral, success, warning, danger |
 
-Percent values are fractions (0.25 displays as 25%). Date-only values represent calendar dates and must not be shifted across time zones. Timestamps use the specified time zone or UTC by default. Locale is supplied by the consuming application or falls back to its environment locale. Formatting options describe presentation intent, not CSS classes. The frontend maps status variants to its design system; the server does not send HTML, React component names, code or executable expressions.
+Percent values are fractions (0.25 displays as 25%). Date-only values represent calendar dates and must not be shifted across time zones. Timestamps use the specified time zone or UTC by default.  Formatting options describe presentation intent, not CSS classes. The frontend maps status variants to its design system; the server does not send HTML, React component names, code or executable expressions.
 
 ### Data invariants (backend obligations)
 
@@ -166,7 +166,7 @@ Beta assumes these invariants are satisfied. Runtime schema validation, corrupte
 
 Provide a default Dashboard convenience component and a composable interface using the same root/controller.
 
-- Dashboard.Root: receives DataSource, dashboard ID, optional external state control, locale and custom renderer/slot overrides; initializes the store and query integration and provides context.
+- Dashboard.Root: receives DataSource, dashboard ID, optional external state control and custom renderer/slot overrides; initializes the store and query integration and provides context.
   - Dashboard.Toolbar: optional structural slot for heading and future controls; no beta filter/filter/action UI.
   - Dashboard.Table: reads the schema, rows and table model via focused hooks.
     - Table.Header: receives header model.
@@ -180,7 +180,7 @@ Use children/compound components for structural layout. Use named component slot
 
 Pass instance-specific information through props: DataSource and identifier to Root; row model to Row; cell value, row and column to Cell; value and formatting options to renderers; ordinary callbacks to presentational components where necessary.
 
-Use context and focused hooks for shared dependencies and state, for example useDashboardSchema, useDashboardRows, useDashboardStatus, useDashboardTable and a selector-based UI store hook. Do not drill the entire controller/store down the tree or require each cell to subscribe to it.
+Use context and focused hooks for shared dependencies and state, for example useDashboardSchema, useDashboardRows, useDashboardFetchingStatus, useDashboardTable and a selector-based UI store hook. Do not drill the entire controller/store down the tree or require each cell to subscribe to it.
 
 The renderer registry maps text, number, date and status to default frontend renderers and supports consumer overrides for supported types. The backend never supplies executable renderers. Connected components adapt state and derived models into explicit props for independently testable presentational components.
 

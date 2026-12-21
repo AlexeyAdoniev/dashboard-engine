@@ -60,6 +60,15 @@ const source: DashboardDataSource = {
     serverSnapshot = { ...serverSnapshot, rows: [...serverSnapshot.rows, row] };
     return row;
   },
+  deleteRow: async (_dashboardId, rowId, signal) => {
+    await new Promise(resolve => setTimeout(resolve, 300));
+    signal.throwIfAborted();
+
+    serverSnapshot = {
+      ...serverSnapshot,
+      rows: serverSnapshot.rows.filter(row => row[serverSnapshot.schema.rowIdField] !== rowId),
+    };
+  },
 };
 // const emptySource: DashboardDataSource = {
 //   cacheIdentity: 'demo:empty',
@@ -72,7 +81,7 @@ function Demo() {
     <header className="space-y-2">
       <p className="text-sm font-medium uppercase tracking-widest text-slate-500">Dashboard engine · Beta</p>
       <h1 className="text-3xl font-semibold tracking-tight">One schema. Any dashboard.</h1>
-      <p className="text-slate-600">Schema-driven tables with a create drawer. New Item saves to an in-memory mock server. Select a row to show Edit (placeholder) and Delete. Delete opens a confirmation modal; both modal buttons only close it for now. Click the row's radio again or press Space to unselect.</p>
+      <p className="text-slate-600">Schema-driven tables with a create drawer. New Item saves to an in-memory mock server. Select a row to show Edit (placeholder) and Delete. Delete requires confirmation, then removes the row from the in-memory mock server. Click the row's radio again or press Space to unselect.</p>
     </header>
     <Dashboard.Root dataSource={source} dashboardId="inventory" inputs={inputs} isRowActionsEnabled={true} refetchOnWindowFocus={false}>
       <section className="rounded-lg border bg-white">
@@ -84,7 +93,7 @@ function Demo() {
         </Dashboard.Table>
       </section>
     </Dashboard.Root>
-    <Dashboard dataSource={source} dashboardId="inventory1" inputs={inputs} isRowActionsEnabled={true} refetchOnWindowFocus={false} />
+    {/* <Dashboard dataSource={source} dashboardId="inventory1" inputs={inputs} isRowActionsEnabled={true} refetchOnWindowFocus={false} /> */}
     {/* <Dashboard.Root dataSource={source} dashboardId="inventory" isRowActionsEnabled={true} refetchOnWindowFocus={false}>
       <section className="rounded-lg border bg-white">
         <Dashboard.Toolbar className="border-b px-4 py-3 font-semibold">Composable layout · Empty state</Dashboard.Toolbar>
