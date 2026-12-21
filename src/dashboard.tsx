@@ -2,11 +2,13 @@ import { useEffect, useId, useRef, useState, type ComponentProps } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { dashboardQueryKey, type DashboardSnapshot } from './contracts';
 import { ConfirmModal } from './confirm-modal';
+import { EditRowDrawer } from './edit-row';
 import { DashboardRoot, useDashboardDependencies, useDashboardQuery, useDashboardRowActions, useDashboardSchema, useDashboardTable, type DashboardRootProps } from './controller';
 import { defaultSlots, Header, Body, TableRow, Cell } from './presentation';
 import { Table as TablePrimitive, TableFooter, TableRow as FooterRow, TableCell } from './components/ui/table';
 import { formatNumber, getFilterColumns } from './model';
 import { DashboardControl } from './control';
+import { VirtualBody, type RowVirtualizationOptions } from './virtual-body';
 export { DashboardControl, type DashboardControlProps } from './control';
 
 export function DashboardToolbar({ children, ...props }: ComponentProps<'div'>) {
@@ -32,6 +34,9 @@ function RowActionButtons({ rowId }: { rowId: string | number }) {
   const { dataSource, dashboardId } = useDashboardDependencies();
   const client = useQueryClient();
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
+  const [isEditOpen, setIsEditOpen] = useState(false);
+  const { selectedRow } = useDashboardRowActions();
+  const schema = useDashboardSchema();
   const controller = useRef<AbortController | null>(null);
   useEffect(() => {
     const requestController = new AbortController();
@@ -65,7 +70,10 @@ function RowActionButtons({ rowId }: { rowId: string | number }) {
     if (!mutation.isPending) setIsConfirmOpen(false);
   };
   return <div role="group" aria-label="Row actions" className="flex items-center gap-2 border-b px-4 py-3">
-    <button type="button" className="rounded-md border px-3 py-2 text-sm font-medium focus-visible:outline-2">Edit</button>
+    <button type="button" disabled={!dataSource.updateRow} onClick={() => setIsEditOpen(true)}
+      className="rounded-md border px-3 py-2 text-sm font-medium focus-visible:outline-2 disabled:opacity-50">Edit</button>
+    {isEditOpen && selectedRow && schema ? <EditRowDrawer schema={schema} row={selectedRow}
+      onClose={() => setIsEditOpen(false)} /> : null}
     {dataSource.deleteRow ? <>
       <button type="button" onClick={() => { mutation.reset(); setIsConfirmOpen(true); }}
         className="rounded-md border px-3 py-2 text-sm font-medium text-red-700 focus-visible:outline-2">Delete</button>
@@ -76,21 +84,39 @@ function RowActionButtons({ rowId }: { rowId: string | number }) {
     </> : null}
   </div>;
 }
-export function DashboardTable({ children }: Pick<ComponentProps<'table'>, 'children'>) {
+export interface DashboardTableProps extends Pick<ComponentProps<'table'>, 'children'> {
+  virtualization?: boolean | RowVirtualizationOptions;
+}
+function getVirtualOptions(virtualization: DashboardTableProps['virtualization']) {
+  return typeof virtualization === 'object' ? virtualization : {};
+}
+function getScrollProps(virtualization: DashboardTableProps['virtualization'], label: string) {
+  return virtualization ? { role: 'region', 'aria-label': `${label} scroll area`, tabIndex: 0,
+    style: { height: getVirtualOptions(virtualization).heightPx ?? 480, overflow: 'auto' } } : {};
+}
+export function DashboardTable({ children, virtualization = false }: DashboardTableProps) {
   const query = useDashboardQuery();
   const table = useDashboardTable();
   const { slots: overrides, renderers, isRowActionsEnabled } = useDashboardDependencies();
   const selectionName = useId();
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const virtualOptions = getVirtualOptions(virtualization);
   const slots = { ...defaultSlots, ...overrides };
   if (query.isPending) return <slots.Loading />;
   if (query.isError) return <slots.Error error={query.error} onRetry={() => { void query.refetch(); }} />;
   if (query.data.rows.length === 0) return <slots.Empty />;
+  const label = query.data.schema.title ?? query.data.schema.dashboardId;
   return <div className="relative">
-    <div inert={query.isFetching}>
-      <TablePrimitive aria-label={query.data.schema.title ?? query.data.schema.dashboardId} aria-busy={query.isFetching}>
+    <div ref={scrollRef} inert={query.isFetching} {...getScrollProps(virtualization, label)}>
+      <TablePrimitive aria-label={label} aria-busy={query.isFetching}
+        {...(virtualization ? { containerProps: { style: { overflow: 'visible' } } } : {})}>
         <slots.Header headerGroups={table.getHeaderGroups()} isRowActionsEnabled={isRowActionsEnabled} />
-        <slots.Body rows={table.getRowModel().rows} RowComponent={slots.Row} CellComponent={slots.Cell}
+        {virtualization ? <VirtualBody BodyComponent={slots.Body} scrollRef={scrollRef} options={virtualOptions}
+          columnCount={query.data.schema.columns.length + Number(isRowActionsEnabled)}
+          rows={table.getRowModel().rows} RowComponent={slots.Row} CellComponent={slots.Cell}
           renderers={renderers} selectionName={selectionName} />
+          : <slots.Body rows={table.getRowModel().rows} RowComponent={slots.Row} CellComponent={slots.Cell}
+            renderers={renderers} selectionName={selectionName} />}
         {children}
       </TablePrimitive>
     </div>

@@ -68,7 +68,7 @@ describe('dashboard reload', () => {
         ...snapshot.schema, columns: [
           { id: 'amount', field: 'amount', label: 'Updated amount', type: 'number' },
           { id: 'customer', field: 'customer.name', label: 'Updated customer', type: 'text' },
-        ]
+        ],
       },
       rows: [{ id: '2000', amount: 99, 'customer.name': 'Updated company' }],
       aggregates: { amount: 99, customer: 'Updated totals' },

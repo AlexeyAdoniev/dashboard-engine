@@ -9,7 +9,15 @@ export interface HeaderProps {
   headerGroups: HeaderGroup<DashboardTableFeatures, DashboardRow>[];
   isRowActionsEnabled?: boolean;
 }
+export interface VirtualBodyLayout {
+  paddingTopPx: number;
+  paddingBottomPx: number;
+  columnCount: number;
+  startIndex: number;
+  measureElement: (element: HTMLTableRowElement | null) => void;
+}
 export interface BodyProps {
+  virtualization?: VirtualBodyLayout;
   selectionName?: string;
   rows: Row<DashboardTableFeatures, DashboardRow>[];
   RowComponent: ComponentType<RowProps>;
@@ -17,6 +25,8 @@ export interface BodyProps {
   renderers: RendererRegistry;
 }
 export interface RowProps {
+  virtualIndex?: number;
+  measureElement?: (element: HTMLTableRowElement | null) => void;
   selectionName?: string;
   row: Row<DashboardTableFeatures, DashboardRow>;
   CellComponent: ComponentType<CellProps>;
@@ -63,13 +73,24 @@ export function Header({ headerGroups, isRowActionsEnabled = false }: HeaderProp
       ))}</Ui.TableRow>
   ))}</Ui.TableHeader>;
 }
-export function Body({ rows, RowComponent, ...props }: BodyProps) {
-  return <Ui.TableBody>{rows.map(row => <RowComponent key={row.id} row={row} {...props} />)}</Ui.TableBody>;
+export function Body({ rows, RowComponent, virtualization, ...props }: BodyProps) {
+  return <Ui.TableBody>
+    {virtualization ? <Spacer heightPx={virtualization.paddingTopPx} columnCount={virtualization.columnCount} /> : null}
+    {rows.map((row, index) => <RowComponent key={row.id} row={row}
+      {...(virtualization ? { virtualIndex: virtualization.startIndex + index, measureElement: virtualization.measureElement } : {})}
+      {...props} />)}
+    {virtualization ? <Spacer heightPx={virtualization.paddingBottomPx} columnCount={virtualization.columnCount} /> : null}
+  </Ui.TableBody>;
 }
-export function TableRow({ row, CellComponent, selectionName, ...props }: RowProps) {
+function Spacer({ heightPx, columnCount }: { heightPx: number; columnCount: number }) {
+  return heightPx > 0 ? <tr aria-hidden="true" data-slot="virtual-spacer" style={{ height: heightPx, border: 0 }}>
+    <td colSpan={columnCount} style={{ height: heightPx, padding: 0, border: 0 }} />
+  </tr> : null;
+}
+export function TableRow({ row, CellComponent, selectionName, virtualIndex, measureElement, ...props }: RowProps) {
   const canSelect = row.getCanSelect();
   const isSelected = row.getIsSelected();
-  return <Ui.TableRow data-row-id={row.id} aria-selected={canSelect ? isSelected : undefined}
+  return <Ui.TableRow ref={measureElement} data-index={virtualIndex} data-row-id={row.id} aria-selected={canSelect ? isSelected : undefined}
     className={isSelected ? 'bg-blue-50 hover:bg-blue-50' : undefined}>
     {canSelect ? <Ui.TableCell>
       <input type="radio" name={selectionName} aria-label={`Select row ${row.id}`} checked={isSelected}

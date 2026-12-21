@@ -20,10 +20,12 @@ The [inventory demo](examples/demo.tsx) runs entirely in memory.
 - [Getting started: data source, automatic rendering, and styling](docs/getting-started.md)
 - [Schema, formatting, and limitations](docs/schema.md)
 - [Composition, reload, filter, and overrides](docs/composition.md)
+- [Rendering error boundary and recovery limits](docs/error-boundary.md)
 - [Create button and accent color](docs/create-button.md)
 - [Entity form drawer and default inputs](docs/entity-form.md)
 - [Confirm modal](docs/confirm-modal.md)
 - [Aggregate footer](docs/aggregate-footer.md)
+- [Opt-in row virtualization](docs/virtualization.md)
 - [Row actions: single-row selection (beta)](docs/row-actions.md)
 - [State ownership](docs/state.md)
 
