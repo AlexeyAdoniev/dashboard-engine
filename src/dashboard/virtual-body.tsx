@@ -1,15 +1,7 @@
 import { useCallback, useLayoutEffect, useState, type ComponentType, type RefObject } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
-import type { BodyProps } from './presentation';
-
-export interface RowVirtualizationOptions {
-  /** Scroll viewport height in pixels. Defaults to 480. */
-  heightPx?: number;
-  /** Initial row-height estimate in pixels; mounted rows are measured. Defaults to 56. */
-  estimateRowHeightPx?: number;
-  /** Extra mounted rows on each side of the viewport. Defaults to 5. */
-  overscan?: number;
-}
+import type { BodyProps } from '../presentation';
+import type { RowVirtualizationOptions } from './shared';
 interface VirtualBodyProps extends Omit<BodyProps, 'virtualization'> {
   BodyComponent: ComponentType<BodyProps>;
   scrollRef: RefObject<HTMLDivElement | null>;
