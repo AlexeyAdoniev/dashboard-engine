@@ -51,7 +51,7 @@ describe('beta row actions', () => {
         await mount(layout === 'automatic'
           ? <Dashboard dataSource={source} dashboardId="orders" isRowActionsEnabled />
           : <Dashboard.Root dataSource={source} dashboardId="orders" isRowActionsEnabled>
-            <Dashboard.Actions /><Dashboard.Table />
+            <Dashboard.RowActions /><Dashboard.Table />
           </Dashboard.Root>);
         await expect.element(page.getByRole('table')).toBeVisible();
         await expect.element(page.getByRole('button', { name: buttonName })).not.toBeInTheDocument();
@@ -79,7 +79,7 @@ describe('beta row actions', () => {
       await mount(layout === 'automatic'
         ? <Dashboard dataSource={source} dashboardId="orders" isRowActionsEnabled />
         : <Dashboard.Root dataSource={source} dashboardId="orders" isRowActionsEnabled>
-          <Dashboard.Actions /><Dashboard.Table />
+          <Dashboard.RowActions /><Dashboard.Table />
         </Dashboard.Root>);
       await selectedCheckbox('1002').click();
       const requestCount = source.getDashboard.mock.calls.length;
@@ -112,7 +112,7 @@ describe('beta row actions', () => {
       await mount(layout === 'automatic'
         ? <Dashboard dataSource={source} dashboardId="orders" isRowActionsEnabled />
         : <Dashboard.Root dataSource={source} dashboardId="orders" isRowActionsEnabled>
-          <Dashboard.Actions /><Dashboard.Table />
+          <Dashboard.RowActions /><Dashboard.Table />
         </Dashboard.Root>);
 
       await selectedCheckbox('1002').click();
@@ -156,7 +156,7 @@ describe('beta row actions', () => {
     });
     const source = { ...memorySource(), getDashboard: vi.fn(async () => data), deleteRow, deleteBulk };
     await mount(<Dashboard.Root dataSource={source} dashboardId="orders" isRowActionsEnabled>
-      <Selection /><Dashboard.Actions /><Dashboard.Table><Dashboard.Footer /></Dashboard.Table>
+      <Selection /><Dashboard.RowActions /><Dashboard.Table><Dashboard.Footer /></Dashboard.Table>
     </Dashboard.Root>);
     await selectedCheckbox('1002').click();
     await selectedCheckbox('1001').click();

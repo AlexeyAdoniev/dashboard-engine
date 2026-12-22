@@ -21,7 +21,7 @@ const source = memorySource({ ...snapshot, schema: { ...snapshot.schema, entity:
 describe('dashboard controls', () => {
   it('renders the optional entity button above the table and aligned right', async () => {
     await mount(<Dashboard.Root dataSource={source} dashboardId="orders">
-      <Dashboard.Control canAddEntity /><Dashboard.Table />
+      <Dashboard.Features canAddEntity /><Dashboard.Table />
     </Dashboard.Root>);
 
     const button = page.getByRole('button', { name: 'New Order' });
@@ -36,8 +36,8 @@ describe('dashboard controls', () => {
   it('aligns shared controls right even when actions are absent', async () => {
     await mount(<Dashboard.Root dataSource={source} dashboardId="orders">
       <Dashboard.ActionBar data-testid="action-bar">
-        <Dashboard.Actions />
-        <Dashboard.Control canAddEntity><button type="button">Export</button></Dashboard.Control>
+        <Dashboard.RowActions />
+        <Dashboard.Features canAddEntity><button type="button">Export</button></Dashboard.Features>
       </Dashboard.ActionBar>
       <Dashboard.Table />
     </Dashboard.Root>);
@@ -55,7 +55,7 @@ describe('dashboard controls', () => {
 
   it('does not render the button when canAddEntity is omitted', async () => {
     await mount(<Dashboard.Root dataSource={source} dashboardId="orders">
-      <Dashboard.Control /><Dashboard.Table />
+      <Dashboard.Features /><Dashboard.Table />
     </Dashboard.Root>);
 
     await expect.element(page.getByRole('table')).toBeVisible();
@@ -64,7 +64,7 @@ describe('dashboard controls', () => {
 
   it('does not render the button when canAddEntity is false', async () => {
     await mount(<Dashboard.Root dataSource={source} dashboardId="orders">
-      <Dashboard.Control canAddEntity={false} /><Dashboard.Table />
+      <Dashboard.Features canAddEntity={false} /><Dashboard.Table />
     </Dashboard.Root>);
 
     await expect.element(page.getByRole('table')).toBeVisible();
@@ -80,7 +80,7 @@ describe('dashboard controls', () => {
 
   it('uses the default accent color', async () => {
     await mount(<Dashboard.Root dataSource={source} dashboardId="orders">
-      <Dashboard.Control canAddEntity />
+      <Dashboard.Features canAddEntity />
     </Dashboard.Root>);
 
     const button = page.getByRole('button', { name: 'New Order' });
@@ -91,7 +91,7 @@ describe('dashboard controls', () => {
   it('inherits client-defined accent colors', async () => {
     await mount(<div style={{ '--dashboard-accent': '#7c3aed', '--dashboard-accent-foreground': '#fef08a' } as CSSProperties}>
       <Dashboard.Root dataSource={source} dashboardId="orders">
-        <Dashboard.Control canAddEntity />
+        <Dashboard.Features canAddEntity />
       </Dashboard.Root>
     </div>);
 
@@ -102,7 +102,7 @@ describe('dashboard controls', () => {
 
   it('uses a fallback label when the schema has no entity', async () => {
     await mount(<Dashboard.Root dataSource={memorySource()} dashboardId="orders">
-      <Dashboard.Control canAddEntity />
+      <Dashboard.Features canAddEntity />
     </Dashboard.Root>);
 
     await expect.element(page.getByRole('button', { name: 'New entity' })).toBeVisible();

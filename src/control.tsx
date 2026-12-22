@@ -1,1 +1,1 @@
-export { DashboardControl, type DashboardControlProps } from './dashboard/control';
+export { DashboardFeatures, type DashboardFeaturesProps } from './dashboard/features';

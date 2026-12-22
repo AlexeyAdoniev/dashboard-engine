@@ -18,7 +18,7 @@ async function mount(options: { source?: DashboardDataSource; inputs?: Parameter
   await render(<StrictMode><QueryClientProvider client={client}>
     <Dashboard.Root dataSource={source} dashboardId="orders" inputs={options.inputs ?? { status: nativeStatusInput }}
       {...(options.hasRowSpy ? { slots: { Row } } : {})} refetchOnWindowFocus={false}>
-      <Dashboard.Control canAddEntity /><Dashboard.Table />
+      <Dashboard.Features canAddEntity /><Dashboard.Table />
     </Dashboard.Root>
   </QueryClientProvider></StrictMode>);
   return { source, client, createRow, Row };

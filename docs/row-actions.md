@@ -7,8 +7,8 @@ Enable `isRowActionsEnabled` on either `Dashboard` or `Dashboard.Root` to add a 
 ```tsx
 <Dashboard.Root dataSource={source} dashboardId="products" isRowActionsEnabled>
   <Dashboard.ActionBar>
-    <Dashboard.Actions />
-    <Dashboard.Control />
+    <Dashboard.RowActions />
+    <Dashboard.Features />
   </Dashboard.ActionBar>
   <Dashboard.Table />
   <SelectedProduct />
@@ -22,7 +22,7 @@ function SelectedProduct() {
 }
 ```
 
-In composed layouts, place `Dashboard.Actions` inside a mounted [`Dashboard.ActionBar`](composition.md) above `Dashboard.Table` to reserve space and prevent selection from moving the table. Put `Dashboard.Control` alongside it for right-aligned controls. Actions can also be placed elsewhere inside the same Root, without that layout guarantee. The block unmounts when selection becomes empty and renders nothing when row actions are disabled. `DashboardActions` is also a named export. Edit opens a populated [create-style drawer](entity-form.md) immediately, without a confirmation step. Changing the selection dismisses any open drawer or confirmation and aborts its request.
+In composed layouts, place `Dashboard.RowActions` inside a mounted [`Dashboard.ActionBar`](composition.md) above `Dashboard.Table` to reserve space and prevent selection from moving the table. Put `Dashboard.Features` alongside it for right-aligned controls. Actions can also be placed elsewhere inside the same Root, without that layout guarantee. The block unmounts when selection becomes empty and renders nothing when row actions are disabled. `DashboardRowActions` is also a named export. Edit opens a populated [create-style drawer](entity-form.md) immediately, without a confirmation step. Changing the selection dismisses any open drawer or confirmation and aborts its request.
 
 Import `useDashboardRowActions` from the public API. It returns `selectedRows` (loaded records in snapshot order), `selectedRow` (the record only when exactly one row is selected, otherwise `undefined`) and `clearSelection` (clears all selected rows). Selection belongs to each Root, independently of shared Query caches. Stable string/number IDs preserve selection across reloads and row reordering; disappearing rows are individually pruned, while changed dashboard/source cache identity or row-ID field, and disabling the feature clear all selection. Unmounting also clears it. There is no select-all, Shift-range selection, or selection persistence.
 

@@ -2,7 +2,7 @@
 
 ## Activation and defaults
 
-Place `<Dashboard.Control canAddEntity />` inside `Dashboard.Root`. Clicking `New [entity]` opens a modal drawer on the right, titled from `schema.entity` (fallback: `New entity`). It is at least 20% of the viewport width, normally 28rem, and fits narrow screens. The native dialog provides focus containment, Escape dismissal, and focus restoration to the opener. Cancel and Escape discard the draft; reopening starts empty.
+Place `<Dashboard.Features canAddEntity />` inside `Dashboard.Root`. Clicking `New [entity]` opens a modal drawer on the right, titled from `schema.entity` (fallback: `New entity`). It is at least 20% of the viewport width, normally 28rem, and fits narrow screens. The native dialog provides focus containment, Escape dismissal, and focus restoration to the opener. Cancel and Escape discard the draft; reopening starts empty.
 
 Save is enabled when the data source implements the optional `createRow` method and at least one supported field exists. Read-only data sources remain valid; their drawer explains why Save is disabled. The automatic layout remains unchanged: opt into the control through composition.
 
@@ -37,7 +37,7 @@ const source: DashboardDataSource = {
 // Under the consumer's QueryClientProvider:
 <Dashboard.Root dataSource={source} dashboardId="products" inputs={{ status: nativeStatusInput }}>
   <Dashboard.Toolbar />
-  <Dashboard.Control canAddEntity />
+  <Dashboard.Features canAddEntity />
   <Dashboard.Table />
 </Dashboard.Root>;
 ```
@@ -60,7 +60,7 @@ Use Root's `inputs` prop to override input functions. Each receives `{ id, colum
       onChange={event => onChange(event.currentTarget.value)} />
   ),
 }}>
-  <Dashboard.Control canAddEntity />
+  <Dashboard.Features canAddEntity />
   <Dashboard.Table />
 </Dashboard.Root>;
 ```

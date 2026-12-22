@@ -5,7 +5,7 @@ import { ConfirmModal } from '../confirm-modal';
 import { EditRowDrawer } from '../edit-row';
 import { useDashboardDependencies, useDashboardRowActions, useDashboardSchema } from '../controller';
 
-export function DashboardActions() {
+export function DashboardRowActions() {
   const { selectedRows } = useDashboardRowActions();
   const { dataSource, dashboardId } = useDashboardDependencies();
   const schema = useDashboardSchema();

@@ -12,7 +12,7 @@ async function mount(source: DashboardDataSource, isComposed = false) {
   clients.push(client);
   return render(<QueryClientProvider client={client}>
     {isComposed ? <Dashboard.Root dataSource={source} dashboardId="orders" isRowActionsEnabled inputs={{ status: nativeStatusInput }}>
-      <Dashboard.Actions /><Dashboard.Table><Dashboard.Footer /></Dashboard.Table>
+      <Dashboard.RowActions /><Dashboard.Table><Dashboard.Footer /></Dashboard.Table>
     </Dashboard.Root> : <Dashboard dataSource={source} dashboardId="orders" isRowActionsEnabled inputs={{ status: nativeStatusInput }} />}
   </QueryClientProvider>);
 }

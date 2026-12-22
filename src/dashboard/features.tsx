@@ -3,11 +3,11 @@ import { useDashboardDependencies, useDashboardSchema } from '../controller';
 import type { DashboardSchema } from '../contracts';
 import { EntityDrawer } from '../entity-form';
 
-export interface DashboardControlProps extends ComponentProps<'div'> {
+export interface DashboardFeaturesProps extends ComponentProps<'div'> {
   canAddEntity?: boolean;
 }
 
-export function DashboardControl({ canAddEntity = false, children, className, ...props }: DashboardControlProps) {
+export function DashboardFeatures({ canAddEntity = false, children, className, ...props }: DashboardFeaturesProps) {
   const schema = useDashboardSchema();
   const { dataSource, dashboardId } = useDashboardDependencies();
   return <div {...props} data-slot="dashboard-control" className={`flex items-center justify-end gap-2 px-4 py-3 ${className ?? ''}`}>

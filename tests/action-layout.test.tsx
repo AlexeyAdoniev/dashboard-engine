@@ -19,8 +19,8 @@ async function mount(isAutomatic: boolean) {
     {isAutomatic ? <Dashboard dataSource={source} dashboardId="orders" isRowActionsEnabled />
       : <Dashboard.Root dataSource={source} dashboardId="orders" isRowActionsEnabled>
         <DashboardActionBar data-testid="action-bar">
-          <Dashboard.Actions />
-          <Dashboard.Control canAddEntity />
+          <Dashboard.RowActions />
+          <Dashboard.Features canAddEntity />
         </DashboardActionBar>
         <Dashboard.Table />
       </Dashboard.Root>}

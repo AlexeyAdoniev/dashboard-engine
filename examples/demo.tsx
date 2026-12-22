@@ -113,8 +113,8 @@ function Demo() {
       <section className="rounded-lg border bg-white">
         <Dashboard.Toolbar />
         <Dashboard.ActionBar>
-          <Dashboard.Actions />
-          <Dashboard.Control canAddEntity className="products-dashboard" />
+          <Dashboard.RowActions />
+          <Dashboard.Features canAddEntity className="products-dashboard" />
         </Dashboard.ActionBar>
         <Dashboard.Table /*virtualization={{ heightPx: 480 }}*/>
           <Dashboard.Footer />
