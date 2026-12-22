@@ -8,10 +8,10 @@ import { DashboardTable } from './table';
 export function AutomaticDashboard(props: DashboardRootProps) {
   return <DashboardRoot {...props}>{props.children ?? <section className="rounded-lg border bg-white text-slate-950">
     <DashboardToolbar />
-    {props.isRowActionsEnabled ? <DashboardActionBar>
-      <DashboardRowActions />
+    <DashboardActionBar>
+      {props.isRowActionsEnabled ? <DashboardRowActions /> : null}
       <DashboardFeatures />
-    </DashboardActionBar> : null}
+    </DashboardActionBar>
     <DashboardTable />
   </section>}</DashboardRoot>;
 }

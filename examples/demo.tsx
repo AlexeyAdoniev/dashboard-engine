@@ -107,7 +107,7 @@ function Demo() {
     <header className="space-y-2">
       <p className="text-sm font-medium uppercase tracking-widest text-slate-500">Dashboard engine · Beta</p>
       <h1 className="text-3xl font-semibold tracking-tight">One schema. Any dashboard.</h1>
-      <p className="text-slate-600">95 initial rows in a fixed-height scroll area with a sticky header and sticky aggregate footer. Filter products to explore the dataset. Use checkboxes for multi-selection: one selected row shows Edit and Delete; more than one shows only Delete. Actions stay on the left and New Item stays on the right without moving the table. New Item and Edit save to an in-memory mock server; Delete requires confirmation. Toggle a checkbox or press Space to deselect.</p>
+      <p className="text-slate-600">95 initial rows in a fixed-height scroll area with a sticky header and sticky aggregate footer. Filter products to explore the dataset. Use checkboxes for multi-selection: one selected row shows Edit and Delete; more than one shows only Delete. Actions stay on the left while Reload and New Item stay together on the right without moving the table. New Item and Edit save to an in-memory mock server; Delete requires confirmation. Toggle a checkbox or press Space to deselect.</p>
     </header>
     <Dashboard.Root dataSource={source} dashboardId="inventory" inputs={inputs} isRowActionsEnabled={true} refetchOnWindowFocus={false}>
       <section className="rounded-lg border bg-white">

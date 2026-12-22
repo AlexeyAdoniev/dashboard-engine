@@ -399,7 +399,7 @@ describe('beta row actions', () => {
       return <output data-testid="customer">{selectedRow?.['customer.name'] ?? 'none'}</output>;
     }
     await mount(<Dashboard.Root dataSource={source} dashboardId="orders" isRowActionsEnabled>
-      <SelectedCustomer /><Dashboard.Table />
+      <Dashboard.Features /><SelectedCustomer /><Dashboard.Table />
     </Dashboard.Root>);
     await selectedCheckbox('1002').click();
 

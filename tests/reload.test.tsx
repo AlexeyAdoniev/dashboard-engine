@@ -29,22 +29,22 @@ afterEach(() => {
 });
 
 describe('dashboard reload', () => {
-  it.each(['automatic', 'custom children', 'root with toolbar', 'root without toolbar', 'root without table', 'root without children'])(
-    'always renders exactly one reload control in %s composition', async layout => {
+  it.each(['automatic', 'custom children', 'root with toolbar', 'root without toolbar', 'root without table'])(
+    'renders reload inside Features in %s composition', async layout => {
       const pending = deferredSnapshot();
       const source: DashboardDataSource = {
         cacheIdentity: layout,
         getDashboard: vi.fn().mockReturnValueOnce(pending.promise).mockResolvedValue(snapshot),
       };
-      const children = <><Dashboard.Toolbar>Custom heading</Dashboard.Toolbar><Dashboard.Table /></>;
+      const children = <><Dashboard.Toolbar>Custom heading</Dashboard.Toolbar><Dashboard.Features /><Dashboard.Table /></>;
 
       if (layout === 'automatic') mount(<Dashboard dataSource={source} dashboardId="orders" />);
       if (layout === 'custom children') mount(<Dashboard dataSource={source} dashboardId="orders">{children}</Dashboard>);
       if (layout === 'root with toolbar') mount(<Dashboard.Root dataSource={source} dashboardId="orders">{children}</Dashboard.Root>);
-      if (layout === 'root without toolbar') mount(<Dashboard.Root dataSource={source} dashboardId="orders"><Dashboard.Table /></Dashboard.Root>);
-      if (layout === 'root without table') mount(<Dashboard.Root dataSource={source} dashboardId="orders"><p>Custom presentation</p></Dashboard.Root>);
-      if (layout === 'root without children') mount(<Dashboard.Root dataSource={source} dashboardId="orders" />);
+      if (layout === 'root without toolbar') mount(<Dashboard.Root dataSource={source} dashboardId="orders"><Dashboard.Features /><Dashboard.Table /></Dashboard.Root>);
+      if (layout === 'root without table') mount(<Dashboard.Root dataSource={source} dashboardId="orders"><Dashboard.Features /><p>Custom presentation</p></Dashboard.Root>);
 
+      expect(screen.getByRole('button', { name: 'Reload' }).closest('[data-slot="dashboard-control"]')).not.toBeNull();
       expect(screen.getAllByRole('button', { name: 'Reload' })).toHaveLength(1);
       expect((screen.getByRole('button', { name: 'Reload' }) as HTMLButtonElement).disabled).toBe(true);
       pending.resolve(snapshot);
@@ -52,6 +52,22 @@ describe('dashboard reload', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Reload' }));
       await waitFor(() => expect(source.getDashboard).toHaveBeenCalledTimes(2));
       expect(screen.getAllByRole('button', { name: 'Reload' })).toHaveLength(1);
+    },
+  );
+
+  it.each(['custom children', 'root without features', 'root without children'])(
+    'does not render reload in %s', async layout => {
+      const source: DashboardDataSource = {
+        cacheIdentity: layout,
+        getDashboard: vi.fn().mockResolvedValue(snapshot),
+      };
+
+      if (layout === 'custom children') mount(<Dashboard dataSource={source} dashboardId="orders"><Dashboard.Table /></Dashboard>);
+      if (layout === 'root without features') mount(<Dashboard.Root dataSource={source} dashboardId="orders"><Dashboard.Table /></Dashboard.Root>);
+      if (layout === 'root without children') mount(<Dashboard.Root dataSource={source} dashboardId="orders" />);
+      await waitFor(() => expect(source.getDashboard).toHaveBeenCalledTimes(1));
+
+      expect(screen.queryByRole('button', { name: 'Reload' })).toBeNull();
     },
   );
 
@@ -74,6 +90,7 @@ describe('dashboard reload', () => {
       aggregates: { amount: 99, customer: 'Updated totals' },
     };
     mount(<Dashboard.Root dataSource={source} dashboardId="orders" >
+      <Dashboard.Features />
       <Dashboard.Table><Dashboard.Footer data-testid="totals" /></Dashboard.Table>
     </Dashboard.Root>);
     await screen.findByText('Acme Ltd.');
@@ -166,7 +183,7 @@ describe('dashboard reload', () => {
     };
     mount(<>
       <Dashboard dataSource={source} dashboardId="orders" />
-      <Dashboard.Root dataSource={source} dashboardId="orders"><Dashboard.Table /></Dashboard.Root>
+      <Dashboard.Root dataSource={source} dashboardId="orders"><Dashboard.Features /><Dashboard.Table /></Dashboard.Root>
     </>);
     await waitFor(() => expect(screen.getAllByRole('table')).toHaveLength(2));
     const buttons = screen.getAllByRole('button', { name: 'Reload' }) as HTMLButtonElement[];

@@ -4,7 +4,7 @@ import { dashboardQueryKey, type DashboardDataSource } from '../contracts';
 import { defaultRenderers, type RendererRegistry } from '../renderers';
 import { defaultInputs, type InputRegistry } from '../inputs';
 import { DashboardErrorBoundary } from '../error-boundary';
-import { ReloadButton, type DashboardSlots } from '../presentation';
+import type { DashboardSlots } from '../presentation';
 import { DependenciesContext, QueryContext, TableContext, type Dependencies } from './context';
 import { useDashboardTableModel } from './use-dashboard-table';
 
@@ -30,9 +30,6 @@ function DashboardRootContent(props: DashboardRootProps) {
     queryFn: ({ signal }) => props.dataSource.getDashboard(props.dashboardId, signal),
     refetchOnWindowFocus: props.refetchOnWindowFocus ?? true,
   });
-  const reload = () => {
-    void query.refetch({ cancelRefetch: false });
-  };
   const isRowActionsEnabled = props.isRowActionsEnabled ?? false;
   const table = useDashboardTableModel({
     dataSource: props.dataSource,
@@ -52,7 +49,6 @@ function DashboardRootContent(props: DashboardRootProps) {
     <DependenciesContext.Provider value={dependencies}>
       <QueryContext.Provider value={query}>
         <TableContext.Provider value={table}>
-          <ReloadButton isFetching={query.isFetching} onReload={reload} />
           {props.children}
         </TableContext.Provider>
       </QueryContext.Provider>

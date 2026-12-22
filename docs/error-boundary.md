@@ -19,7 +19,7 @@ The boundary reports the caught error and React component stack through `console
 
 ## Query errors remain separate
 
-Ordinary data-source request failures still use the existing `slots.Error` UI with its Retry action, and Root's Reload button remains available. Rendering failures do not use `slots.Error` or trigger request retries. If a query error slot itself throws during rendering, the boundary handles that rendering failure.
+Ordinary data-source request failures still use the existing `slots.Error` UI with its Retry action, and the Reload button in `Dashboard.Features` remains available when mounted. Rendering failures do not use `slots.Error` or trigger request retries. If a query error slot itself throws during rendering, the boundary handles that rendering failure.
 
 ## Recovery and limits
 

@@ -65,7 +65,7 @@ export interface DashboardSlots {
 export function Header({ headerGroups, isRowActionsEnabled = false }: HeaderProps) {
   return <Ui.TableHeader>{headerGroups.map(group => (
     <Ui.TableRow key={group.id}>
-      {isRowActionsEnabled ? <Ui.TableHead>Row actions <span className="text-xs">(beta)</span></Ui.TableHead> : null}
+      {isRowActionsEnabled ? <Ui.TableHead></Ui.TableHead> : null}
       {group.headers.map(header => (
         <Ui.TableHead key={header.id} colSpan={header.colSpan}>
           {header.isPlaceholder ? null : <FlexRender header={header} />}

@@ -59,6 +59,7 @@ it.each(['automatic', 'composed'])('dims the %s table only while reloading, incl
   const view = render(<QueryClientProvider client={client}>
     {mode === 'automatic' ? <Dashboard dataSource={source} dashboardId="orders" /> :
       <Dashboard.Root dataSource={source} dashboardId="orders">
+        <Dashboard.Features />
         <Dashboard.Table><Dashboard.Footer /></Dashboard.Table>
       </Dashboard.Root>}
   </QueryClientProvider>);
@@ -94,6 +95,7 @@ it('makes table controls inert during reload and restores interaction afterwards
   client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(<QueryClientProvider client={client}>
     <Dashboard.Root dataSource={source} dashboardId="orders" isRowActionsEnabled>
+      <Dashboard.Features />
       <button type="button">Before table</button>
       <Dashboard.Table />
       <button type="button">After table</button>
