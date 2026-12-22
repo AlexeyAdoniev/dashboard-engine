@@ -33,6 +33,26 @@ describe('dashboard controls', () => {
     expect(button.element().compareDocumentPosition(table.element()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
+  it('aligns shared controls right even when actions are absent', async () => {
+    await mount(<Dashboard.Root dataSource={source} dashboardId="orders">
+      <Dashboard.ActionBar data-testid="action-bar">
+        <Dashboard.Actions />
+        <Dashboard.Control canAddEntity><button type="button">Export</button></Dashboard.Control>
+      </Dashboard.ActionBar>
+      <Dashboard.Table />
+    </Dashboard.Root>);
+    const button = page.getByRole('button', { name: 'New Order' });
+    await expect.element(button).toBeVisible();
+
+    const bar = page.getByTestId('action-bar').element();
+    const control = button.element().parentElement!;
+
+    expect(control.getBoundingClientRect().right).toBe(bar.getBoundingClientRect().right - 16);
+    expect(bar.getBoundingClientRect().height).toBe(64);
+    await expect.element(page.getByRole('button', { name: 'Export' })).toHaveAttribute('type', 'button');
+    await expect.element(button).toHaveAttribute('type', 'button');
+  });
+
   it('does not render the button when canAddEntity is omitted', async () => {
     await mount(<Dashboard.Root dataSource={source} dashboardId="orders">
       <Dashboard.Control /><Dashboard.Table />

@@ -17,7 +17,7 @@ async function mount(source: DashboardDataSource, isComposed = false) {
   </QueryClientProvider>);
 }
 async function openEdit(id = '1002') {
-  await page.getByRole('radio', { name: `Select row ${id}` }).click();
+  await page.getByRole('checkbox', { name: `Select row ${id}` }).click();
   await page.getByRole('button', { name: 'Edit', exact: true }).click();
 }
 afterEach(async () => {
@@ -57,15 +57,38 @@ describe('editing selected rows', () => {
       }, expect.any(AbortSignal));
       expect(source.getDashboard).toHaveBeenCalledTimes(2);
       expect(clients[0]!.getQueryData(['dashboard', source.cacheIdentity, 'orders'])).toEqual(data);
-      await expect.element(page.getByRole('radio', { name: 'Select row 1002' })).toBeChecked();
+      await expect.element(page.getByRole('checkbox', { name: 'Select row 1002' })).toBeChecked();
       if (isComposed) await expect.element(page.getByRole('cell', { name: 'Updated totals', exact: true })).toBeVisible();
     });
   }
 
+  it('offers no Edit for multiple rows and restores it after independent deselection', async () => {
+    // Arrange
+    const updateRow = vi.fn<NonNullable<DashboardDataSource['updateRow']>>().mockResolvedValue(undefined);
+    await mount({ ...memorySource(), updateRow });
+    await page.getByRole('checkbox', { name: 'Select row 1002' }).click();
+
+    // Act
+    await page.getByRole('checkbox', { name: 'Select row 1001' }).click();
+
+    // Assert
+    await expect.element(page.getByRole('button', { name: 'Edit', exact: true })).not.toBeInTheDocument();
+    await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
+    expect(updateRow).not.toHaveBeenCalled();
+
+    // Act
+    await page.getByRole('checkbox', { name: 'Select row 1002' }).click();
+    await page.getByRole('button', { name: 'Edit', exact: true }).click();
+
+    // Assert
+    await expect.element(page.getByRole('dialog', { name: 'Edit row' })).toBeVisible();
+    await expect.element(page.getByLabelText('Customer', { exact: true })).toHaveValue('Northstar');
+  });
+
   it('leaves Edit disabled for unsupported sources', async () => {
     await mount(memorySource());
 
-    await page.getByRole('radio', { name: 'Select row 1002' }).click();
+    await page.getByRole('checkbox', { name: 'Select row 1002' }).click();
 
     await expect.element(page.getByRole('button', { name: 'Edit', exact: true })).toBeDisabled();
     await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
@@ -92,7 +115,7 @@ describe('editing selected rows', () => {
     await expect.element(page.getByRole('alert')).toHaveTextContent('Update failed');
     await expect.element(page.getByLabelText('Customer', { exact: true })).toHaveValue('Keep draft');
     expect(updateRow).toHaveBeenCalledTimes(1);
-    await expect.element(page.getByRole('radio', { name: 'Select row 1002' })).toBeChecked();
+    await expect.element(page.getByRole('checkbox', { name: 'Select row 1002' })).toBeChecked();
 
     await page.getByRole('button', { name: 'Save', exact: true }).click();
 
@@ -118,7 +141,7 @@ describe('editing selected rows', () => {
       await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
       expect(updateRow.mock.calls[0]![3].aborted).toBe(true);
       expect(source.getDashboard).toHaveBeenCalledTimes(1);
-      await expect.element(page.getByRole('radio', { name: 'Select row 1002' })).toBeChecked();
+      await expect.element(page.getByRole('checkbox', { name: 'Select row 1002' })).toBeChecked();
     });
   }
 

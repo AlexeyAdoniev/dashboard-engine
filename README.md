@@ -1,6 +1,6 @@
 # Dashboard Engine (beta)
 
-Dashboard Engine renders React tables from a schema and rows supplied by your application. Use the default layout or compose a custom dashboard with filter, single-row selection, and precomputed totals.
+Dashboard Engine renders React tables from a schema and rows supplied by your application. Use the default layout or compose a custom dashboard with filter, multi-row selection, and precomputed totals.
 
 Built on TanStack Table v9 and TanStack Query. No backend or transport is included.
 
@@ -25,8 +25,8 @@ The [inventory demo](examples/demo.tsx) runs entirely in memory.
 - [Entity form drawer and default inputs](docs/entity-form.md)
 - [Confirm modal](docs/confirm-modal.md)
 - [Aggregate footer](docs/aggregate-footer.md)
-- [Opt-in row virtualization](docs/virtualization.md)
-- [Row actions: single-row selection (beta)](docs/row-actions.md)
+- [Table scrolling, sticky sections, and row virtualization](docs/virtualization.md)
+- [Row actions: multi-row selection (beta)](docs/row-actions.md)
 - [State ownership](docs/state.md)
 
 ## Development

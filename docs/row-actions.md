@@ -2,26 +2,29 @@
 
 The example uses `source` from [Automatic rendering](getting-started.md).
 
-Enable `isRowActionsEnabled` on either `Dashboard` or `Dashboard.Root` to add a **Row actions (beta)** column. Labeled native radio controls support single-row keyboard selection, and the selected row is highlighted. In the automatic layout, a **Row actions** block appears above the table only while a row is selected. It contains **Edit** (disabled unless the data source provides `updateRow`) and, only when the data source provides `deleteRow`, a **Delete** button that opens the [confirm modal](confirm-modal.md). Confirm deletes the selected row; Cancel and Escape close the modal without changing data or selection. Click the selected radio again, or press Space while it is focused, to clear selection. Arrow keys continue to move selection between rows. Deletion is never triggered by selection alone.
+Enable `isRowActionsEnabled` on either `Dashboard` or `Dashboard.Root` to add a **Row actions (beta)** column. Labeled native checkbox controls toggle rows independently with pointer or Space; Tab moves between controls. Selected rows are highlighted. In the automatic layout, a **Row actions** block appears above the table only while a row is selected. With exactly one selected row it contains **Edit** (disabled unless the data source provides `updateRow`) and, only when the data source provides `deleteRow`, **Delete**. Multiple selected rows offer **only Delete** when the data source provides `deleteBulk`, never Edit. Without `deleteBulk`, no row action buttons render for multi-selection. Delete opens the [confirm modal](confirm-modal.md), including the selected count for bulk deletion. Confirm deletes the selected rows; Cancel and Escape close the modal without changing data or selection. Click a checked checkbox again, or press Space while it is focused, to deselect that row. Deletion is never triggered by selection alone.
 
 ```tsx
 <Dashboard.Root dataSource={source} dashboardId="products" isRowActionsEnabled>
-  <Dashboard.Actions />
+  <Dashboard.ActionBar>
+    <Dashboard.Actions />
+    <Dashboard.Control />
+  </Dashboard.ActionBar>
   <Dashboard.Table />
   <SelectedProduct />
 </Dashboard.Root>
 
 function SelectedProduct() {
-  const { selectedRow, clearSelection } = useDashboardRowActions();
-  return <button type="button" disabled={!selectedRow} onClick={clearSelection}>
-    {selectedRow ? `Clear selection: ${selectedRow.sku}` : 'No row selected'}
+  const { selectedRows, clearSelection } = useDashboardRowActions();
+  return <button type="button" disabled={selectedRows.length === 0} onClick={clearSelection}>
+    {selectedRows.length ? `Clear ${selectedRows.length} selected rows` : 'No row selected'}
   </button>;
 }
 ```
 
-In composed layouts, place `Dashboard.Actions` above `Dashboard.Table` (or elsewhere inside the same Root). The block unmounts on deselection and renders nothing when row actions are disabled. `DashboardActions` is also a named export. Edit opens a populated [create-style drawer](entity-form.md) immediately, without a confirmation step. Deselecting the row unmounts the action controls and dismisses any open drawer or confirmation.
+In composed layouts, place `Dashboard.Actions` inside a mounted [`Dashboard.ActionBar`](composition.md) above `Dashboard.Table` to reserve space and prevent selection from moving the table. Put `Dashboard.Control` alongside it for right-aligned controls. Actions can also be placed elsewhere inside the same Root, without that layout guarantee. The block unmounts when selection becomes empty and renders nothing when row actions are disabled. `DashboardActions` is also a named export. Edit opens a populated [create-style drawer](entity-form.md) immediately, without a confirmation step. Changing the selection dismisses any open drawer or confirmation and aborts its request.
 
-Import `useDashboardRowActions` from the public API. It returns the selected loaded record (or `undefined`) and `clearSelection`. Selection belongs to each Root, independently of shared Query caches. Stable string/number IDs preserve selection across reloads and row reordering; disappearing rows, changed dashboard/source cache identity or row-ID field, and disabling the feature clear selection. Unmounting also clears it. There is no select-all, bulk selection, or selection persistence.
+Import `useDashboardRowActions` from the public API. It returns `selectedRows` (loaded records in snapshot order), `selectedRow` (the record only when exactly one row is selected, otherwise `undefined`) and `clearSelection` (clears all selected rows). Selection belongs to each Root, independently of shared Query caches. Stable string/number IDs preserve selection across reloads and row reordering; disappearing rows are individually pruned, while changed dashboard/source cache identity or row-ID field, and disabling the feature clear all selection. Unmounting also clears it. There is no select-all, Shift-range selection, or selection persistence.
 
 ## Editing rows
 
@@ -51,7 +54,7 @@ On success, the matching Query request is cancelled and the **full snapshot** is
 
 ## Deleting rows
 
-Implement the optional data-source method to enable Delete (omitting it hides the button in both layouts):
+Implement optional `deleteRow` to enable Delete for exactly one selected row in either layout. Implement optional `deleteBulk` to enable Delete for multiple selected rows. These capabilities are independent: `deleteBulk` does not enable single-row Delete, and `deleteRow` is never used as a bulk fallback.
 
 ```tsx
 const deletableSource: DashboardDataSource = {
@@ -65,8 +68,26 @@ const deletableSource: DashboardDataSource = {
 };
 ```
 
-`deleteRow(dashboardId, rowId, signal)` returns `Promise<void>`. The ID is the original string or number from `schema.rowIdField`, not the row index or a column ID. Honor cancellation and reject with an `Error`. While pending, confirmation and cancellation are disabled, including Escape. Failures stay in the modal with an alert and allow retry or cancellation; the row stays selected. Requests are not automatically retried. Deselecting, changing selection/scope, or unmounting dismisses the modal and aborts its request.
+For bulk deletion, provide an atomic server operation:
 
-After success, the row is removed from the matching Query snapshot and selection is cleared. The full snapshot is refetched so server-owned aggregates and ordering remain authoritative; aggregates are never calculated locally. Other Roots sharing the cache see the updated snapshot. Other dashboard keys are not invalidated automatically. The server must expose the deletion on subsequent reads.
+```tsx
+const bulkDeletableSource: DashboardDataSource = {
+  ...deletableSource,
+  async deleteBulk(dashboardId, rowIds, signal) {
+    const response = await fetch(`/api/dashboards/${encodeURIComponent(dashboardId)}/rows/bulk-delete`, {
+      method: 'POST', signal,
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ rowIds }),
+    });
+    if (!response.ok) throw new Error('Could not delete the selected rows.');
+  },
+};
+```
 
-Default presentation parts receive optional `isRowActionsEnabled` (Header) and `selectionName` (Body/Row) props. Custom headers should include the leading selection column when enabled; custom Body/Row slots should forward `selectionName` so radio groups remain isolated. The default footer adds an empty leading cell to preserve aggregate alignment. Without the flag the table is unchanged.
+`deleteRow(dashboardId, rowId, signal)` and `deleteBulk(dashboardId, rowIds, signal)` return `Promise<void>`. IDs are the original string or number values from `schema.rowIdField`, including numeric zero, not row indices or column IDs. `deleteBulk` receives a readonly array in snapshot order and is called once per confirmation. It must delete **all supplied IDs atomically**, or reject without deleting any rows. Do not implement it as a client-side loop of individual deletes. Omit it when the server cannot provide this guarantee.
+
+Honor cancellation and reject with an `Error`. While pending, confirmation and cancellation are disabled, including Escape. Failures are normalized to `Error` and stay in the modal with an alert; all rows and selection remain unchanged, and no snapshot refresh occurs. Retry submits the same selection; requests are not automatically retried. Deselecting, changing selection/scope, or unmounting dismisses the modal, aborts its request, and ignores late success. Cancellation cannot undo an operation already committed by the server; reload to reconcile an uncertain outcome.
+
+After success, the deleted rows are removed from the matching Query snapshot and their selection is cleared. The full snapshot is refetched so server-owned aggregates and ordering remain authoritative; aggregates are never calculated locally. Other Roots sharing the cache see the updated snapshot. Other dashboard keys are not invalidated automatically. The server must expose the deletion on subsequent reads.
+
+Default presentation parts receive optional `isRowActionsEnabled` (Header) and `selectionName` (Body/Row) props. Custom headers should include the leading selection column when enabled; custom Body/Row slots should render independent checkboxes. `selectionName` remains available for compatibility but does not couple native checkbox state. The default footer adds an empty leading cell to preserve aggregate alignment. Without the flag the table is unchanged.

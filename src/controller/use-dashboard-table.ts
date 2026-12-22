@@ -35,7 +35,7 @@ export function useDashboardTableModel({ dataSource, dashboardId, snapshot, isRo
         || (column.type === 'status' && !!column.options.values[value]?.label.toLowerCase().includes(filter));
     },
     enableRowSelection: isRowActionsEnabled,
-    enableMultiRowSelection: false,
+    enableMultiRowSelection: true,
     enableSubRowSelection: false,
     enableRowRangeSelection: false,
     state: { rowSelection },

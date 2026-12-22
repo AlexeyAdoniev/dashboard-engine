@@ -100,8 +100,8 @@ it('makes table controls inert during reload and restores interaction afterwards
     </Dashboard.Root>
   </QueryClientProvider>);
   resolveRequest!(snapshot);
-  const first = await screen.findByRole('radio', { name: 'Select row 1002' }) as HTMLInputElement;
-  const second = screen.getByRole('radio', { name: 'Select row 1001' }) as HTMLInputElement;
+  const first = await screen.findByRole('checkbox', { name: 'Select row 1002' }) as HTMLInputElement;
+  const second = screen.getByRole('checkbox', { name: 'Select row 1001' }) as HTMLInputElement;
   await userEvent.click(first);
   expect(first.checked).toBe(true);
 
@@ -121,5 +121,5 @@ it('makes table controls inert during reload and restores interaction afterwards
   await userEvent.click(second);
 
   expect(second.checked).toBe(true);
-  expect(first.checked).toBe(false);
+  expect(first.checked).toBe(true);
 });

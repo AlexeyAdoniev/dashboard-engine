@@ -51,6 +51,8 @@ export interface DashboardDataSource {
   updateRow?(dashboardId: string, rowId: string | number, values: DashboardRow, signal: AbortSignal): Promise<void>;
   /** Delete by the stable string/number value in schema.rowIdField. */
   deleteRow?(dashboardId: string, rowId: string | number, signal: AbortSignal): Promise<void>;
+  /** Atomically delete all stable IDs or reject without deleting any rows. */
+  deleteBulk?(dashboardId: string, rowIds: readonly (string | number)[], signal: AbortSignal): Promise<void>;
 }
 export class DashboardRequestError extends Error {
   override name = 'DashboardRequestError';

@@ -6,9 +6,11 @@ import { VirtualBody } from './virtual-body';
 import { getScrollProps, getVirtualOptions, type RowVirtualizationOptions } from './shared';
 
 export interface DashboardTableProps extends Pick<ComponentProps<'table'>, 'children'> {
+  /** Whole scroll viewport height in pixels, including the header and optional footer. Defaults to 480. */
+  heightPx?: number;
   virtualization?: boolean | RowVirtualizationOptions;
 }
-export function DashboardTable({ children, virtualization = false }: DashboardTableProps) {
+export function DashboardTable({ children, heightPx, virtualization = false }: DashboardTableProps) {
   const query = useDashboardQuery();
   const table = useDashboardTable();
   const { slots: overrides, renderers, isRowActionsEnabled } = useDashboardDependencies();
@@ -21,9 +23,9 @@ export function DashboardTable({ children, virtualization = false }: DashboardTa
   if (query.data.rows.length === 0) return <slots.Empty />;
   const label = query.data.schema.title ?? query.data.schema.dashboardId;
   return <div className="relative">
-    <div ref={scrollRef} inert={query.isFetching} {...getScrollProps(virtualization, label)}>
+    <div ref={scrollRef} inert={query.isFetching} {...getScrollProps(heightPx ?? virtualOptions.heightPx ?? 480, label)}>
       <TablePrimitive aria-label={label} aria-busy={query.isFetching}
-        {...(virtualization ? { containerProps: { style: { overflow: 'visible' } } } : {})}>
+        containerProps={{ style: { overflow: 'visible' } }}>
         <slots.Header headerGroups={table.getHeaderGroups()} isRowActionsEnabled={isRowActionsEnabled} />
         {virtualization ? <VirtualBody BodyComponent={slots.Body} scrollRef={scrollRef} options={virtualOptions}
           columnCount={query.data.schema.columns.length + Number(isRowActionsEnabled)}

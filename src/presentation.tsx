@@ -93,14 +93,7 @@ export function TableRow({ row, CellComponent, selectionName, virtualIndex, meas
   return <Ui.TableRow ref={measureElement} data-index={virtualIndex} data-row-id={row.id} aria-selected={canSelect ? isSelected : undefined}
     className={isSelected ? 'bg-blue-50 hover:bg-blue-50' : undefined}>
     {canSelect ? <Ui.TableCell>
-      <input type="radio" name={selectionName} aria-label={`Select row ${row.id}`} checked={isSelected}
-        onClick={() => { if (isSelected) row.toggleSelected(false); }}
-        onKeyDown={event => {
-          if (event.key === ' ' && isSelected) {
-            event.preventDefault();
-            row.toggleSelected(false);
-          }
-        }}
+      <input type="checkbox" name={selectionName} aria-label={`Select row ${row.id}`} checked={isSelected}
         onChange={row.getToggleSelectedHandler()} className="size-5 accent-blue-600 focus-visible:outline-2" />
     </Ui.TableCell> : null}
     {row.getAllCells().map(cell => (

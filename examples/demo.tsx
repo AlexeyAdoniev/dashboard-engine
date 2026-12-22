@@ -43,7 +43,7 @@ const snapshot: DashboardSnapshot = {
     { sku: 'KB-001', name: 'Mechanical keyboard', stock: 42, price: 129, updated: '2026-10-12', status: 'available' },
     { sku: 'MS-002', name: 'Wireless mouse', stock: 5, price: 49.5, updated: '2026-10-13', status: 'low' },
     { sku: 'DS-003', name: 'Laptop stand', stock: 0, price: 79, updated: '2026-10-14', status: 'unavailable' },
-    ...Array.from({ length: 92 }, (_, index) => ({
+    ...Array.from({ length: 45 }, (_, index) => ({
       sku: `IT-${String(index + 4).padStart(3, '0')}`,
       name: `Inventory item ${String(index + 4).padStart(3, '0')}`,
       stock: index % 50,
@@ -77,6 +77,15 @@ const source: DashboardDataSource = {
         ? { ...row, ...values, updated: new Date().toISOString() } : row),
     };
   },
+  deleteBulk: async (_dashboardId, rowIds, signal) => {
+    await new Promise(resolve => setTimeout(resolve, 300));
+    signal.throwIfAborted();
+    const deletedIds = new Set(rowIds);
+    serverSnapshot = {
+      ...serverSnapshot,
+      rows: serverSnapshot.rows.filter(row => !deletedIds.has(row[serverSnapshot.schema.rowIdField]!)),
+    };
+  },
   deleteRow: async (_dashboardId, rowId, signal) => {
     await new Promise(resolve => setTimeout(resolve, 300));
     signal.throwIfAborted();
@@ -98,13 +107,15 @@ function Demo() {
     <header className="space-y-2">
       <p className="text-sm font-medium uppercase tracking-widest text-slate-500">Dashboard engine · Beta</p>
       <h1 className="text-3xl font-semibold tracking-tight">One schema. Any dashboard.</h1>
-      <p className="text-slate-600">100 initial rows with opt-in row virtualization: scroll the bounded table or filter products to explore the full dataset. Schema-driven tables with a create drawer. New Item saves to an in-memory mock server. Select a row to show Edit and Delete. Edit opens a populated drawer and saves changes to the in-memory mock server without confirmation. Delete requires confirmation, then removes the row from the in-memory mock server. Click the row's radio again or press Space to unselect.</p>
+      <p className="text-slate-600">95 initial rows in a fixed-height scroll area with a sticky header and sticky aggregate footer. Filter products to explore the dataset. Use checkboxes for multi-selection: one selected row shows Edit and Delete; more than one shows only Delete. Actions stay on the left and New Item stays on the right without moving the table. New Item and Edit save to an in-memory mock server; Delete requires confirmation. Toggle a checkbox or press Space to deselect.</p>
     </header>
     <Dashboard.Root dataSource={source} dashboardId="inventory" inputs={inputs} isRowActionsEnabled={true} refetchOnWindowFocus={false}>
       <section className="rounded-lg border bg-white">
         <Dashboard.Toolbar />
-        <Dashboard.Control canAddEntity className='products-dashboard' />
-        <Dashboard.Actions />
+        <Dashboard.ActionBar>
+          <Dashboard.Actions />
+          <Dashboard.Control canAddEntity className="products-dashboard" />
+        </Dashboard.ActionBar>
         <Dashboard.Table /*virtualization={{ heightPx: 480 }}*/>
           <Dashboard.Footer />
         </Dashboard.Table>

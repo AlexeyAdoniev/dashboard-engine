@@ -8,8 +8,10 @@ The example uses `source` from [Automatic rendering](getting-started.md).
   slots={{ Empty: () => <p>No products yet.</p> }}>
   <section>
     <Dashboard.Toolbar><h2>Custom heading</h2></Dashboard.Toolbar>
-    <Dashboard.Control />
-    <Dashboard.Actions />
+    <Dashboard.ActionBar>
+      <Dashboard.Actions />
+      <Dashboard.Control canAddEntity />
+    </Dashboard.ActionBar>
     <Dashboard.Table />
   </section>
 </Dashboard.Root>
@@ -21,7 +23,7 @@ Both modes use the same Root/controller. Root always renders one Reload button b
 
 Toolbar is optional. It renders a filter input when `schema.filterColumns` contains at least one supported column ID (`text`, `number`, or `status`); unsupported and unknown IDs are ignored. Filter is case-insensitive and matches any configured column, including status codes and labels. Clearing the input restores all rows in server order. For example, use `filterColumns: ['name', 'price']` with the [product schema](getting-started.md). Filter matches raw text and number values, not locale-formatted cell output or custom renderer output. If no rows match, the table remains visible with an empty body rather than showing the Empty slot; an opted-in footer still displays the supplied snapshot totals. See [state ownership](state.md) for filter lifecycle behavior.
 
-The convenience component supplies the toolbar and table if children are omitted. Pure presentational parts remain query-independent; the exported `ReloadButton` accepts `isFetching` and `onReload` props for standalone presentation.
+The convenience component supplies the toolbar and table if children are omitted. When `isRowActionsEnabled` is true, it also reserves an action bar above the table. In composed layouts, use `Dashboard.ActionBar` with `Dashboard.Actions` first and `Dashboard.Control` second: actions stay left, controls stay right, and selection changes do not move the table. Keep the wrapper mounted even when there is no selection. It reserves 4rem, prevents wrapping, and scrolls horizontally on narrow screens rather than growing taller. It accepts native `div` props and children; `DashboardActionBar` and `DashboardActionBarProps` are also named exports. Custom content must fit the reserved height (or explicitly override it with `style`). The wrapper only arranges content; it adds no toolbar role or keyboard behavior, so buttons retain native navigation and semantics. Pure presentational parts remain query-independent; the exported `ReloadButton` accepts `isFetching` and `onReload` props for standalone presentation.
 
 ## Customization
 
@@ -34,4 +36,4 @@ See exported prop interfaces in [`src/presentation.tsx`](../src/presentation.tsx
 
 ## Source layout
 
-[`src/dashboard.tsx`](../src/dashboard.tsx) assembles the public namespace and preserves the named exports. Each top-level namespace member has its own module in [`src/dashboard/`](../src/dashboard/): `root.tsx`, `toolbar.tsx`, `actions.tsx`, `control.tsx`, `table.tsx`, and `footer.tsx`. `automatic.tsx` defines the default layout, `virtual-body.tsx` handles virtual row rendering, and `shared.ts` contains shared virtualization types and helpers. The Root module re-exports the existing controller Root, keeping query and state ownership in the controller. Table's Header/Body/Row/Cell remain query-independent presentation components.
+[`src/dashboard.tsx`](../src/dashboard.tsx) assembles the public namespace and preserves the named exports. Each top-level namespace member has its own module in [`src/dashboard/`](../src/dashboard/): `root.tsx`, `toolbar.tsx`, `action-bar.tsx`, `actions.tsx`, `control.tsx`, `table.tsx`, and `footer.tsx`. `automatic.tsx` defines the default layout, `virtual-body.tsx` handles virtual row rendering, and `shared.ts` contains shared virtualization types and helpers. The Root module re-exports the existing controller Root, keeping query and state ownership in the controller. Table's Header/Body/Row/Cell remain query-independent presentation components.

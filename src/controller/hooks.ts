@@ -7,11 +7,13 @@ export const useDashboardSchema = () => useDashboardQuery().data?.schema;
 export const useDashboardRows = () => useDashboardQuery().data?.rows;
 export const useDashboardTable = () => requireContext(useContext(TableContext));
 
-/** Beta: the selected loaded row, or undefined; selection is local to this Root. */
+/** Beta: selected loaded rows; selection is local to this Root. */
 export function useDashboardRowActions() {
   const table = useDashboardTable();
+  const selectedRows = table.getSelectedRowModel().rows.map(row => row.original);
   return {
-    selectedRow: table.getSelectedRowModel().rows[0]?.original,
+    selectedRows,
+    selectedRow: selectedRows.length === 1 ? selectedRows[0] : undefined,
     clearSelection: () => table.resetRowSelection(true),
   };
 }

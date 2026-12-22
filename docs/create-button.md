@@ -2,13 +2,16 @@
 
 The example uses `source` from [Automatic rendering](getting-started.md).
 
-Place `Dashboard.Control` above the table to align the optional button to the top right. With `canAddEntity`, it displays `New [entity]` using `schema.entity` (or `New entity` when absent). Omit the prop or set it to `false` to hide the button. Clicking opens the [entity form drawer](entity-form.md) on the right; the automatic layout does not add this control. Supply the optional data-source `createRow` method to enable Save.
+Place `Dashboard.Control` inside `Dashboard.ActionBar` above the table to align the optional button to the right, alongside row actions on the left.  With `canAddEntity`, it displays `New [entity]` using `schema.entity` (or `New entity` when absent). Omit the prop or set it to `false` to hide the button. Clicking opens the [entity form drawer](entity-form.md) on the right; the automatic layout does not enable the create button. Supply the optional data-source `createRow` method to enable Save.
 
 ```tsx
 <div className="products-dashboard">
   <Dashboard.Root dataSource={source} dashboardId="products">
     <Dashboard.Toolbar />
-    <Dashboard.Control canAddEntity />
+    <Dashboard.ActionBar>
+      <Dashboard.Actions />
+      <Dashboard.Control canAddEntity />
+    </Dashboard.ActionBar>
     <Dashboard.Table />
   </Dashboard.Root>
 </div>

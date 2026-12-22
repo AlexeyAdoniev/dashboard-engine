@@ -56,7 +56,7 @@ describe('opt-in table row virtualization', () => {
     await mount(virtualization);
 
     await expect.poll(mountedIds).toEqual(expectedIds);
-    await expect.element(page.getByRole('region')).not.toBeInTheDocument();
+    expect(page.getByRole('region').element().clientHeight).toBe(480);
     expect(document.querySelector('[data-slot="virtual-spacer"]')).toBeNull();
     await expect.element(page.getByText('Server totals')).toBeVisible();
   });
@@ -82,9 +82,14 @@ describe('opt-in table row virtualization', () => {
     expect(document.querySelector('table > tfoot')?.textContent).toContain('987');
     expect(document.querySelector('tbody tr[aria-hidden="true"] > td')?.getAttribute('colspan')).toBe('6');
 
+    const headerTopPx = document.querySelector('thead')!.getBoundingClientRect().top;
+    const footerBottomPx = document.querySelector('tfoot')!.getBoundingClientRect().bottom;
+
     scrollToEnd();
 
     await expect.poll(() => mountedIds().includes('row-99')).toBe(true);
+    expect(Math.abs(document.querySelector('thead')!.getBoundingClientRect().top - headerTopPx)).toBeLessThanOrEqual(2);
+    expect(Math.abs(document.querySelector('tfoot')!.getBoundingClientRect().bottom - footerBottomPx)).toBeLessThanOrEqual(2);
     expect(mountedIds()).not.toContain('row-0');
     expect(mountedIds().length).toBeLessThan(100);
   });
@@ -130,11 +135,11 @@ describe('opt-in table row virtualization', () => {
 
   it('supports forwarding Body/Row slots, custom native cells, dynamic measurement and offscreen selection', async () => {
     await mount({ heightPx: 180, estimateRowHeightPx: 30 }, true);
-    await expect.element(page.getByRole('radio', { name: 'Select row row-0', exact: true })).toBeVisible();
+    await expect.element(page.getByLabelText('Select row row-0', { exact: true })).toBeVisible();
 
-    await page.getByRole('radio', { name: 'Select row row-0', exact: true }).click();
+    await page.getByLabelText('Select row row-0', { exact: true }).click();
 
-    await expect.element(page.getByRole('radio', { name: 'Select row row-0', exact: true })).toBeChecked();
+    await expect.element(page.getByLabelText('Select row row-0', { exact: true })).toBeChecked();
     await expect.poll(() => document.querySelector('tr[data-row-id="row-1"]')?.getBoundingClientRect().height ?? 0).toBeGreaterThanOrEqual(90);
 
     scrollToEnd();
@@ -146,6 +151,6 @@ describe('opt-in table row virtualization', () => {
     region.scrollTop = 0;
     region.dispatchEvent(new Event('scroll'));
 
-    await expect.element(page.getByRole('radio', { name: 'Select row row-0', exact: true })).toBeChecked();
+    await expect.element(page.getByLabelText('Select row row-0', { exact: true })).toBeChecked();
   });
 });

@@ -16,9 +16,11 @@ export function useRowSelection({ snapshot, selectionScope, isRowActionsEnabled 
   }));
   const rowSelection = useMemo(() => {
     if (!isRowActionsEnabled || selection.scope !== selectionScope || !snapshot) return emptySelection;
-    const selectedId = Object.keys(selection.ids).find(id => selection.ids[id]);
-    return selectedId !== undefined && snapshot.rows.some(row => String(row[snapshot.schema.rowIdField]) === selectedId)
-      ? selection.ids : emptySelection;
+    const availableIds = new Set(snapshot.rows.map(row => String(row[snapshot.schema.rowIdField])));
+    const selectedIds = Object.keys(selection.ids).filter(id => selection.ids[id]);
+    const remainingIds = selectedIds.filter(id => availableIds.has(id));
+    return remainingIds.length === selectedIds.length
+      ? selection.ids : Object.fromEntries(remainingIds.map(id => [id, true as const]));
   }, [isRowActionsEnabled, selection, selectionScope, snapshot]);
   // Prune removed IDs so a later snapshot cannot silently reselect a reintroduced row.
   useEffect(() => {

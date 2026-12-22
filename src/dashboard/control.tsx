@@ -10,7 +10,7 @@ export interface DashboardControlProps extends ComponentProps<'div'> {
 export function DashboardControl({ canAddEntity = false, children, className, ...props }: DashboardControlProps) {
   const schema = useDashboardSchema();
   const { dataSource, dashboardId } = useDashboardDependencies();
-  return <div {...props} className={`flex items-center justify-end gap-2 px-4 py-3 ${className ?? ''}`}>
+  return <div {...props} data-slot="dashboard-control" className={`flex items-center justify-end gap-2 px-4 py-3 ${className ?? ''}`}>
     {children}
     {canAddEntity && schema ? <CreateEntityControl schema={schema}
       key={JSON.stringify([dataSource.cacheIdentity, dashboardId, schema])} /> : null}
