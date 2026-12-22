@@ -13,7 +13,7 @@
 </QueryClientProvider>
 ```
 
-If a renderer, slot, controller, or composed descendant throws during rendering, React replaces that Root's entire subtree (including its Reload button) with an accessible alert: “This dashboard could not be displayed. Please reload the page or contact support.” Sibling application UI and other Roots remain mounted and usable. The fallback does not expose exception details.
+If a renderer, slot, Root content, or composed descendant throws during rendering, React replaces that Root's entire subtree (including its Reload button) with an accessible alert: “This dashboard could not be displayed. Please reload the page or contact support.” Sibling application UI and other Roots remain mounted and usable. The fallback does not expose exception details.
 
 The boundary reports the caught error and React component stack through `console.error('Dashboard rendering failed.', error, info)`. Applications needing centralized reporting must capture console errors in their monitoring setup; this is not a telemetry service or a configurable reporting callback. Reports may contain application data, so apply your monitoring system's privacy and redaction policy.
 

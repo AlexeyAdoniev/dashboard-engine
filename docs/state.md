@@ -1,6 +1,6 @@
 # State ownership
 
-Schema, rows, requests and caches belong exclusively to TanStack Query. Beta row selection is local controller state. Toolbar filter is TanStack Table's internal `globalFilter` state, local to each Root. Entity creation drafts and mutation status are local to the mounted [entity form](entity-form.md); input changes never update Root or table state. No visibility, ordering or preferences features are added.
+Schema, rows, requests and caches belong exclusively to TanStack Query. Beta row selection is local to each Root, with its hooks co-located under `src/features/actions/row-actions/`. Toolbar filter is TanStack Table's internal `globalFilter` state, local to each Root. Entity creation drafts and mutation status are local to the mounted [entity form](entity-form.md); input changes never update Root or table state. No visibility, ordering or preferences features are added.
 
 
 ```tsx

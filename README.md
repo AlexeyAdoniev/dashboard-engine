@@ -29,6 +29,14 @@ The [inventory demo](examples/demo.tsx) runs entirely in memory.
 - [Row actions: multi-row selection (beta)](docs/row-actions.md)
 - [State ownership](docs/state.md)
 
+## Source structure
+
+- [`src/index.ts`](src/index.ts): unchanged public API and named exports.
+- [`src/features/`](src/features/): dashboard composition and feature-owned UI, hooks, and helpers.
+- [`src/components/`](src/components/): shared UI primitives.
+
+See [source organization and boundaries](docs/composition.md#source-layout) for the feature layout.
+
 ## Development
 
 ```sh

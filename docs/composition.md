@@ -17,7 +17,7 @@ The example uses `source` from [Automatic rendering](getting-started.md).
 </Dashboard.Root>
 ```
 
-Both modes use the same Root/controller. `Dashboard.Features` renders the Reload button alongside its children and optional create button, including during loading, empty, or error states. The automatic layout includes Features by default. In composed layouts, include `<Dashboard.Features />` wherever you want these controls; Root itself renders no Reload button. Reload refetches the current dashboard snapshot (schema, rows, and aggregates) through TanStack Query without resetting UI state. It is disabled while a request is in flight; background refreshes keep existing data visible until they finish, but make the table inert (non-interactive), mark it `aria-busy`, and cover it with a visual overlay. Toolbar and other controls outside the table are not made inert. Request failures use the existing Error slot and can be retried with Reload or Retry.
+Both modes use the same Root. `Dashboard.Features` renders the Reload button alongside its children and optional create button, including during loading, empty, or error states. The automatic layout includes Features by default. In composed layouts, include `<Dashboard.Features />` wherever you want these controls; Root itself renders no Reload button. Reload refetches the current dashboard snapshot (schema, rows, and aggregates) through TanStack Query without resetting UI state. It is disabled while a request is in flight; background refreshes keep existing data visible until they finish, but make the table inert (non-interactive), mark it `aria-busy`, and cover it with a visual overlay. Toolbar and other controls outside the table are not made inert. Request failures use the existing Error slot and can be retried with Reload or Retry.
 
 ## Toolbar and filter
 
@@ -32,8 +32,76 @@ The convenience component supplies the toolbar, an action bar containing Feature
 - **Error slot**: receives `{ error, onRetry }`. Loading, empty success and request failures are distinct states; this is not an Error Boundary. Background request failures show the error slot while Query retains cached data.
 - **Hooks**: `useDashboardSchema`, `useDashboardRows`, `useDashboardFetchingStatus`, `useDashboardTable`. Hooks must be used under Root.
 
-See exported prop interfaces in [`src/presentation.tsx`](../src/presentation.tsx) for custom presentational parts and [`examples/demo.tsx`](../examples/demo.tsx) for a complete runnable example.
+See the exported prop interfaces alongside [`Header`](../src/features/table/parts/header.tsx), [`Body`](../src/features/table/parts/body.tsx), [`Row`](../src/features/table/parts/row.tsx), and [`Cell`](../src/features/table/parts/cell.tsx), plus the [`slot types`](../src/features/table/parts/slots.ts), for custom presentational parts. [`examples/demo.tsx`](../examples/demo.tsx) is a complete runnable example.
 
 ## Source layout
 
-[`src/dashboard.tsx`](../src/dashboard.tsx) assembles the public namespace and preserves the named exports. Each top-level namespace member has its own module in [`src/dashboard/`](../src/dashboard/): `root.tsx`, `toolbar.tsx`, `action-bar.tsx`, `row-actions.tsx`, `features.tsx`, `table.tsx`, and `footer.tsx`. `automatic.tsx` defines the default layout, `virtual-body.tsx` handles virtual row rendering, and `shared.ts` contains shared virtualization types and helpers. The Root module re-exports the existing controller Root, keeping query and state ownership in the controller. Table's Header/Body/Row/Cell remain query-independent presentation components.
+[`src/index.ts`](../src/index.ts) remains the public entry point; the public API, named exports, and runtime behavior are unchanged. Implementation modules are grouped by feature rather than separate controller, model, and presentation layers:
+
+```text
+src/
+  index.ts
+  features/
+    dashboard.tsx                 # public namespace assembly
+    automatic.tsx                 # default layout
+    root.tsx                      # shared Root composition
+    context.ts                    # shared dependencies
+    contracts.ts
+    use-dashboard-query.ts
+    error-boundary.tsx
+    tools/
+      toolbar.tsx
+      filter/
+        filter.tsx
+        use-filter.ts
+        filtering.ts
+    actions/
+      action-bar.tsx
+      action-bar.css
+      features.tsx
+      reload-button.tsx
+      create-entity/
+        create-entity-control.tsx
+        create-entity-drawer.tsx
+      row-actions/
+        row-actions.tsx
+        use-row-actions.ts
+        use-row-selection.ts
+        use-delete-rows.ts
+        edit-row-drawer.tsx
+    table/
+      table.tsx
+      context.ts
+      use-table-model.ts
+      columns.ts
+      table-config.ts
+      slots.ts
+      header.tsx
+      body.tsx
+      row.tsx
+      cell.tsx
+      states.tsx
+      virtualization/
+        virtual-body.tsx
+        options.ts
+      cell-renderers/
+        renderers.tsx
+        formatting.ts
+      footer/
+        footer.tsx
+    form/
+      entity-form.tsx
+      use-entity-mutation.ts
+      values.ts
+      input-renderers/
+        inputs.tsx
+  components/
+    confirm-modal.tsx
+    spinner.tsx
+    ui/
+      table.tsx
+```
+
+[`features/dashboard.tsx`](../src/features/dashboard.tsx) assembles the namespace from feature modules. Automatic and composed layouts share [`features/root.tsx`](../src/features/root.tsx), which composes the query, table, shared dependencies, and rendering error boundary. TanStack Query remains the owner of snapshots and requests; [`features/context.ts`](../src/features/context.ts) holds shared dependencies, while table context and model construction live under [`features/table/`](../src/features/table/).
+
+UI, hooks, and helpers are co-located with their owning feature: toolbar/filter under `tools`, action controls and create/edit/delete flows under `actions`, and reusable entity forms and inputs under `form`. Selection hooks live with row actions, but selection remains local to each Root. Table slots, presentational parts, cell renderers, footer, and virtualization live together under `table`; Header/Body/Row/Cell and cell renderers remain query-independent. [`components/`](../src/components/) holds shared UI primitives, not dashboard query or feature state. Consumers continue to import from the public entry point, not these implementation paths.

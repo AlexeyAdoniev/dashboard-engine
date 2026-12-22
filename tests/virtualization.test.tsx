@@ -3,8 +3,7 @@ import { page } from 'vitest/browser';
 import { cleanup, render } from 'vitest-browser-react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Dashboard, type DashboardSnapshot } from '../src';
-import type { DashboardTableProps } from '../src/dashboard';
-import type { BodyProps, CellProps, RowProps } from '../src/presentation';
+import type { DashboardTableProps, BodyProps, CellProps, RowProps } from '../src';
 import { memorySource, snapshot } from './fixtures';
 
 const data: DashboardSnapshot = {

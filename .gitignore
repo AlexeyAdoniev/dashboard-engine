@@ -5,3 +5,4 @@ coverage/
 .vite/
 .vitest/
 .pi/docs-read-counts.json
+.pi/prompts
