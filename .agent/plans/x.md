@@ -1,2 +1,0 @@
-To row-action delete button add delete behaviour. To `DashboardDataSource` in @examples/demo.tsx add optional delete Row. 
-Need to add a confirm modal feature for this. Tests: use vitest/browser -  user clicks delete, confirm modal appears and second test is when confirm modal already rendered, usear clicks it and the row deletes
