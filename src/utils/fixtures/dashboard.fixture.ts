@@ -1,4 +1,4 @@
-import type { DashboardDataSource, DashboardSnapshot } from '../src';
+import type { DashboardDataSource, DashboardSnapshot } from '../..';
 
 export const snapshot: DashboardSnapshot = {
   schema: {
@@ -11,10 +11,14 @@ export const snapshot: DashboardSnapshot = {
       { id: 'amount', field: 'amount', label: 'Amount', type: 'number', options: { style: 'currency', currency: 'USD', maximumFractionDigits: 2 } },
       { id: 'rate', field: 'rate', label: 'Rate', type: 'number', options: { style: 'percent' } },
       { id: 'date', field: 'createdAt', label: 'Created', type: 'date', options: { timeZone: 'America/Los_Angeles' } },
-      { id: 'status', field: 'status', label: 'Status', type: 'status', options: { values: {
-        completed: { label: 'Completed', variant: 'success' },
-        pending: { label: 'Pending', variant: 'warning' },
-      } } },
+      {
+        id: 'status', field: 'status', label: 'Status', type: 'status', options: {
+          values: {
+            completed: { label: 'Completed', variant: 'success' },
+            pending: { label: 'Pending', variant: 'warning' },
+          }
+        }
+      },
     ],
   },
   rows: [

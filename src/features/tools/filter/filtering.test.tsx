@@ -2,8 +2,8 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 import { cleanup, render } from 'vitest-browser-react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { Dashboard, type DashboardSnapshot } from '../src';
-import { memorySource, snapshot } from './fixtures';
+import { Dashboard, type DashboardSnapshot } from '../../../index';
+import { memorySource, snapshot } from '../../../utils/fixtures/dashboard.fixture';
 
 const clients: QueryClient[] = [];
 function mount(data: DashboardSnapshot) {

@@ -47,7 +47,7 @@ export default defineConfig([
     },
   },
   {
-    files: ['tests/**'],
+    files: ['**/*.test.{js,mjs,cjs,jsx,ts,mts,cts,tsx}'],
     rules: { 'max-lines-per-function': 'off' },
   },
   {

@@ -5,8 +5,8 @@ import type { ReactNode } from 'react';
 import {
   Dashboard, ReloadButton,
   type DashboardDataSource, type DashboardSnapshot, type ErrorProps,
-} from '../src';
-import { snapshot } from './fixtures';
+} from '../../index';
+import { snapshot } from '../../utils/fixtures/dashboard.fixture';
 
 const clients: QueryClient[] = [];
 function mount(children: ReactNode) {

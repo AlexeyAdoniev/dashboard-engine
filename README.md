@@ -26,7 +26,7 @@ The [inventory demo](examples/demo.tsx) runs entirely in memory.
 - [Confirm modal](docs/confirm-modal.md)
 - [Aggregate footer](docs/aggregate-footer.md)
 - [Table scrolling, sticky sections, and row virtualization](docs/virtualization.md)
-- [Row actions: multi-row selection (beta)](docs/row-actions.md)
+- [Row actions: multi-row selection](docs/row-actions.md)
 - [State ownership](docs/state.md)
 
 ## Source structure

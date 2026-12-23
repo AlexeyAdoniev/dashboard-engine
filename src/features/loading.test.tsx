@@ -2,8 +2,8 @@ import { afterEach, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { Dashboard, type DashboardDataSource, type DashboardSnapshot } from '../src';
-import { snapshot } from './fixtures';
+import { Dashboard, type DashboardDataSource, type DashboardSnapshot } from '../index';
+import { snapshot } from '../utils/fixtures/dashboard.fixture';
 
 let client: QueryClient | undefined;
 afterEach(() => {

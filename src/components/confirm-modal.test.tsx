@@ -2,7 +2,7 @@ import { StrictMode, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
-import { ConfirmModal, type ConfirmModalProps } from '../src';
+import { ConfirmModal, type ConfirmModalProps } from '../index';
 
 const content = { title: 'Delete item?', description: 'This action cannot be undone.' };
 async function mount(overrides: Partial<ConfirmModalProps> = {}) {

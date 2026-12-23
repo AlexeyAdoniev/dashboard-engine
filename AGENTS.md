@@ -25,7 +25,7 @@ Read-only, schema-driven React tables. Start with the [demo](examples/demo.tsx) 
 ## Adding or changing a feature
 
 1. Check existing contracts, examples and tests. Decide who owns the state and how the feature behaves in automatic and composed layouts. Preserve existing defaults for optional features.
-2. Update public types and exports as needed. Demonstrate user-facing changes in the demo and cover the default and enabled behavior in [tests](tests/).
+2. Update public types and exports as needed. Demonstrate user-facing changes in the demo and cover the default and enabled behavior with tests co-located beside the code they exercise (for example, `src/features/table/foo.test.tsx` beside the table feature). Do not create a separate top-level test directory for feature tests; shared test utilities may live under `src/test-utils/`.
 3. Update the relevant guide in `docs/` in the same change. For a distinct feature, create `docs/<feature-name>.md` and link it from the [README documentation list](README.md#documentation). Include activation, defaults, a usage example, limitations and relevant state or lifecycle behavior.
 4. Keep feature details out of README and AGENTS. Update this file only when session-wide guidance, architecture, workflows or key entry points change. Verify relative links and examples against the public API.
 

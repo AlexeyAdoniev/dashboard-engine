@@ -3,9 +3,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { cleanup, render } from 'vitest-browser-react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { Dashboard, TableRow, dashboardQueryKey, type DashboardDataSource, type DashboardRow } from '../src';
-import { memorySource, snapshot } from './fixtures';
-import { nativeStatusInput } from '../examples/status-input';
+import { Dashboard, TableRow, dashboardQueryKey, type DashboardDataSource, type DashboardRow } from '../../index';
+import { memorySource, snapshot } from '../../utils/fixtures/dashboard.fixture';
+import { nativeStatusInput } from '../../../examples/status-input';
 
 const clients: QueryClient[] = [];
 const createdRow: DashboardRow = { ...snapshot.rows[0], id: '1003', 'customer.name': 'New customer', amount: 12.5, rate: 0, status: 'pending' };
@@ -138,8 +138,12 @@ describe('entity drawer', () => {
   });
 
   it('supports input overrides and omits fields without an input', async () => {
-    await mount({ inputs: { number: undefined, text: props => <input id={props.id} aria-label="Custom customer"
-      value={props.value} required={props.isRequired} onChange={event => props.onChange(event.currentTarget.value)} /> } });
+    await mount({
+      inputs: {
+        number: undefined, text: props => <input id={props.id} aria-label="Custom customer"
+          value={props.value} required={props.isRequired} onChange={event => props.onChange(event.currentTarget.value)} />
+      }
+    });
 
     await openDrawer();
 

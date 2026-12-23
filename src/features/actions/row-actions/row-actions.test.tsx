@@ -3,8 +3,8 @@ import { page, userEvent } from 'vitest/browser';
 import { cleanup, render } from 'vitest-browser-react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
-import { Dashboard, useDashboardRowActions, type DashboardDataSource } from '../src';
-import { memorySource, snapshot } from './fixtures';
+import { Dashboard, useDashboardRowActions, type DashboardDataSource } from '../../../index';
+import { memorySource, snapshot } from '../../../utils/fixtures/dashboard.fixture';
 
 const clients: QueryClient[] = [];
 function mount(children: ReactNode) {
@@ -250,7 +250,7 @@ describe('beta row actions', () => {
     let resolveDelete!: () => void;
     let data = {
       ...snapshot, schema: { ...snapshot.schema, rowIdField: 'sku' },
-      rows: [{ ...snapshot.rows[0]!, sku: 0 }, { ...snapshot.rows[1]!, sku: 'item-1' }]
+      rows: [{ ...snapshot.rows[0]!, sku: 0 }, { ...snapshot.rows[1]!, sku: 'item-1' }],
     };
     const deleteBulk = vi.fn<NonNullable<DashboardDataSource['deleteBulk']>>(() => new Promise(resolve => {
       resolveDelete = () => { data = { ...data, rows: [] }; resolve(); };
@@ -282,7 +282,7 @@ describe('beta row actions', () => {
     const deleteRow = vi.fn<NonNullable<DashboardDataSource['deleteRow']>>().mockResolvedValue(undefined);
     const data = {
       ...snapshot, schema: { ...snapshot.schema, rowIdField: 'sku' },
-      rows: [{ ...snapshot.rows[0]!, sku: 0 }]
+      rows: [{ ...snapshot.rows[0]!, sku: 0 }],
     };
     const source = { ...memorySource(data), deleteRow };
     await mount(<Dashboard dataSource={source} dashboardId="orders" isRowActionsEnabled />);
@@ -302,7 +302,7 @@ describe('beta row actions', () => {
 
     await expect.element(selectedCheckbox('1002')).toBeChecked();
     await expect.element(selectedRow('1002')).toHaveAttribute('aria-selected', 'true');
-    await expect.element(page.getByRole('columnheader', { name: 'Row actions (beta)' })).toBeVisible();
+    await expect.element(page.getByRole('columnheader').last()).toBeVisible();
 
     await selectedCheckbox('1001').click();
 

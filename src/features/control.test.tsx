@@ -3,8 +3,8 @@ import { page } from 'vitest/browser';
 import { cleanup, render } from 'vitest-browser-react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { CSSProperties, ReactNode } from 'react';
-import { Dashboard } from '../src';
-import { memorySource, snapshot } from './fixtures';
+import { Dashboard } from '../index';
+import { memorySource, snapshot } from '../utils/fixtures/dashboard.fixture';
 
 const clients: QueryClient[] = [];
 function mount(children: ReactNode) {

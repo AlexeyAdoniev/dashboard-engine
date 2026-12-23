@@ -8,8 +8,8 @@ import type { ReactNode } from 'react';
 import {
   Dashboard, DashboardRequestError,
   type DashboardDataSource,
-} from '../src';
-import { memorySource, snapshot } from './fixtures';
+} from '../index';
+import { memorySource, snapshot } from '../utils/fixtures/dashboard.fixture';
 
 const clients: QueryClient[] = [];
 function mount(children: ReactNode) {

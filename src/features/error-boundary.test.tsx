@@ -3,8 +3,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { cleanup, render } from 'vitest-browser-react';
-import { Dashboard } from '../src';
-import { memorySource } from './fixtures';
+import { Dashboard } from '../index';
+import { memorySource } from '../utils/fixtures/dashboard.fixture';
 
 const clients: QueryClient[] = [];
 afterEach(async () => {

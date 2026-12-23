@@ -32,7 +32,7 @@ The convenience component supplies the toolbar, an action bar containing Feature
 - **Error slot**: receives `{ error, onRetry }`. Loading, empty success and request failures are distinct states; this is not an Error Boundary. Background request failures show the error slot while Query retains cached data.
 - **Hooks**: `useDashboardSchema`, `useDashboardRows`, `useDashboardFetchingStatus`, `useDashboardTable`. Hooks must be used under Root.
 
-See the exported prop interfaces alongside [`Header`](../src/features/table/parts/header.tsx), [`Body`](../src/features/table/parts/body.tsx), [`Row`](../src/features/table/parts/row.tsx), and [`Cell`](../src/features/table/parts/cell.tsx), plus the [`slot types`](../src/features/table/parts/slots.ts), for custom presentational parts. [`examples/demo.tsx`](../examples/demo.tsx) is a complete runnable example.
+See the exported prop interfaces alongside [`Header`](../src/features/table/parts/header.tsx), [`Body`](../src/features/table/parts/body.tsx), [`DashboardFooter`](../src/features/table/parts/footer.tsx), [`Row`](../src/features/table/parts/row.tsx), and [`Cell`](../src/features/table/parts/cell.tsx), plus the [`slot types`](../src/features/table/parts/slots.ts), for custom presentational parts. [`examples/demo.tsx`](../examples/demo.tsx) is a complete runnable example.
 
 ## Source layout
 

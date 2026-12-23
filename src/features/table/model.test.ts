@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { createColumns, dashboardQueryKey, formatDate, formatNumber } from '../src';
-import { memorySource, snapshot } from './fixtures';
+import { createColumns, dashboardQueryKey, formatDate, formatNumber } from '../../index';
+import { memorySource, snapshot } from '../../utils/fixtures/dashboard.fixture';
 
 describe('pure schema mapping and formatting', () => {
   it('preserves explicit column IDs, order, and literal field names', () => {

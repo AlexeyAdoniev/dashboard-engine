@@ -2,9 +2,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { cleanup, render } from 'vitest-browser-react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { Dashboard, type DashboardDataSource } from '../src';
-import { nativeStatusInput } from '../examples/status-input';
-import { memorySource, snapshot } from './fixtures';
+import { Dashboard, type DashboardDataSource } from '../../../index';
+import { nativeStatusInput } from '../../../../examples/status-input';
+import { memorySource, snapshot } from '../../../utils/fixtures/dashboard.fixture';
 
 const clients: QueryClient[] = [];
 async function mount(source: DashboardDataSource, isComposed = false) {
@@ -30,8 +30,10 @@ describe('editing selected rows', () => {
     it(`opens populated fields directly and refreshes the full snapshot (${isComposed ? 'composed' : 'automatic'})`, async () => {
       let data = snapshot;
       const updateRow = vi.fn<NonNullable<DashboardDataSource['updateRow']>>(async (_id, rowId, values) => {
-        data = { ...data, rows: data.rows.map(row => row.id === rowId ? { ...row, ...values } : row),
-          aggregates: { customer: 'Updated totals', amount: 999 } };
+        data = {
+          ...data, rows: data.rows.map(row => row.id === rowId ? { ...row, ...values } : row),
+          aggregates: { customer: 'Updated totals', amount: 999 }
+        };
       });
       const source = { ...memorySource(), getDashboard: vi.fn(async () => data), updateRow };
       await mount(source, isComposed);
@@ -170,9 +172,13 @@ describe('editing selected rows', () => {
   });
 
   it('keeps numeric zero IDs immutable even when the ID is a schema column', async () => {
-    const data = { ...snapshot, schema: { ...snapshot.schema, rowIdField: 'sku', columns: [
-      { id: 'identifier', field: 'sku', label: 'SKU', type: 'number' as const }, ...snapshot.schema.columns,
-    ] }, rows: [{ ...snapshot.rows[0]!, sku: 0 }] };
+    const data = {
+      ...snapshot, schema: {
+        ...snapshot.schema, rowIdField: 'sku', columns: [
+          { id: 'identifier', field: 'sku', label: 'SKU', type: 'number' as const }, ...snapshot.schema.columns,
+        ]
+      }, rows: [{ ...snapshot.rows[0]!, sku: 0 }]
+    };
     const updateRow = vi.fn<NonNullable<DashboardDataSource['updateRow']>>().mockResolvedValue(undefined);
     await mount({ ...memorySource(data), updateRow });
     await openEdit('0');

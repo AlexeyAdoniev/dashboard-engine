@@ -2,9 +2,9 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 import { cleanup, render } from 'vitest-browser-react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { Dashboard, type DashboardDataSource, type DashboardSnapshot } from '../src';
-import type { DashboardTableProps } from '../src';
-import { memorySource, snapshot } from './fixtures';
+import { Dashboard, type DashboardDataSource, type DashboardSnapshot } from '../../index';
+import type { DashboardTableProps } from '../../index';
+import { memorySource, snapshot } from '../../utils/fixtures/dashboard.fixture';
 
 const data: DashboardSnapshot = {
   ...snapshot,
@@ -116,8 +116,10 @@ describe('fixed-height table scrolling', () => {
     region().scrollTop = 200;
     const geometry = () => {
       const viewport = region().getBoundingClientRect();
-      return { heightPx: viewport.height, widthPx: viewport.width,
-        headerTopPx: rect('thead').top - viewport.top, footerBottomPx: rect('tfoot').bottom - viewport.top };
+      return {
+        heightPx: viewport.height, widthPx: viewport.width,
+        headerTopPx: rect('thead').top - viewport.top, footerBottomPx: rect('tfoot').bottom - viewport.top
+      };
     };
     const before = geometry();
 
