@@ -18,11 +18,11 @@ const clients: QueryClient[] = [];
 const CustomBody = (props: BodyProps) => <Dashboard.Table.Body {...props} />;
 const CustomRow = (props: RowProps) => <Dashboard.Table.Row {...props} />;
 const CustomCell = ({ value }: CellProps) => <td style={{ height: value === 'Customer 001' ? 90 : 30 }}>{String(value)}</td>;
-function mount(virtualization?: DashboardTableProps['virtualization'], hasCustomSlots = false) {
+function mount(virtualization?: DashboardTableProps['virtualization'], hasCustomSlots = false, sourceData = data) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   clients.push(client);
   return render(<QueryClientProvider client={client}>
-    <Dashboard.Root dataSource={memorySource(data)} dashboardId="orders" isRowActionsEnabled
+    <Dashboard.Root dataSource={memorySource(sourceData)} dashboardId="orders" isRowActionsEnabled
       slots={hasCustomSlots ? {
         Body: CustomBody,
         Row: CustomRow,
@@ -57,6 +57,7 @@ describe('opt-in table row virtualization', () => {
     await expect.poll(mountedIds).toEqual(expectedIds);
     expect(page.getByRole('region').element().clientHeight).toBe(480);
     expect(document.querySelector('[data-slot="virtual-spacer"]')).toBeNull();
+    expect(getComputedStyle(document.querySelector('table')!).tableLayout).toBe('auto');
     await expect.element(page.getByText('Server totals')).toBeVisible();
   });
 
@@ -91,6 +92,28 @@ describe('opt-in table row virtualization', () => {
     expect(Math.abs(document.querySelector('tfoot')!.getBoundingClientRect().bottom - footerBottomPx)).toBeLessThanOrEqual(2);
     expect(mountedIds()).not.toContain('row-0');
     expect(mountedIds().length).toBeLessThan(100);
+  });
+
+  it.each([false, true])('keeps column widths stable across different row content (custom slots: %j)', async hasCustomSlots => {
+    const sourceData = {
+      ...data,
+      rows: data.rows.map((row, index) => ({
+        ...row, 'customer.name': index >= 80 ? 'LongCustomerName'.repeat(20) : `Customer ${index}`,
+      })),
+    };
+    await mount({ heightPx: 180, estimateRowHeightPx: 30 }, hasCustomSlots, sourceData);
+    await expect.poll(() => mountedIds().includes('row-0')).toBe(true);
+    const columnWidthsPx = () => Array.from(document.querySelectorAll('thead th'), cell => cell.getBoundingClientRect().width);
+    const initialWidthsPx = columnWidthsPx();
+    const initialTableWidthPx = document.querySelector('table')!.getBoundingClientRect().width;
+
+    scrollToEnd();
+
+    await expect.poll(() => mountedIds().includes('row-99')).toBe(true);
+    expect(columnWidthsPx()).toEqual(initialWidthsPx);
+    expect(document.querySelector('table')!.getBoundingClientRect().width).toBe(initialTableWidthPx);
+    expect(document.querySelector('tbody tr[data-row-id] > td')!.getBoundingClientRect().width).toBe(initialWidthsPx[0]);
+    expect(document.querySelector('tfoot td')!.getBoundingClientRect().width).toBe(initialWidthsPx[0]);
   });
 
   it('resets scroll on filter changes, renders matches beyond the initial window, and restores server order', async () => {

@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Dashboard, type DashboardDataSource, type DashboardSnapshot } from '../src';
 import { nativeStatusInput } from './status-input';
 import './styles.css';
+//import { extraColumns } from './utils';
 
 
 
@@ -18,13 +19,6 @@ const snapshot: DashboardSnapshot = {
     columns: [
       { id: 'product', field: 'name', label: 'Product', type: 'text' },
       { id: 'stock', field: 'stock', label: 'Available', type: 'number' },
-      // { id: 'stock1', field: 'stock', label: 'Available', type: 'number' },
-      // { id: 'stock2', field: 'stock', label: 'Available', type: 'number' },
-      // { id: 'stock3', field: 'stock', label: 'Available', type: 'number' },
-      // { id: 'stock3', field: 'stock', label: 'Available', type: 'number' },
-      // { id: 'stock4', field: 'stock', label: 'Available', type: 'number' },
-      // { id: 'stock5', field: 'stock', label: 'Available', type: 'number' },
-      // { id: 'stock6', field: 'stock', label: 'Available', type: 'number' },
       { id: 'price', field: 'price', label: 'Unit price', type: 'number', options: { style: 'currency', currency: 'USD' } },
       { id: 'updated', field: 'updated', label: 'Last updated', type: 'date' },
       {
@@ -116,7 +110,7 @@ function Demo() {
           <Dashboard.RowActions />
           <Dashboard.Features canAddEntity className="products-dashboard" />
         </Dashboard.ActionBar>
-        <Dashboard.Table /*virtualization={{ heightPx: 480 }}*/>
+        <Dashboard.Table /*virtualization={{ heightPx: 480 }}*/  >
           <Dashboard.Footer />
         </Dashboard.Table>
       </section>

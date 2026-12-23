@@ -7,7 +7,7 @@ import { Header } from './parts/header';
 import { Body } from './parts/body';
 import { TableRow } from './parts/row';
 import { Cell } from './parts/cell';
-import { Table as TablePrimitive } from '../../components/ui/table';
+import { TableLayout } from './table-layout';
 import { VirtualBody } from './virtualization/virtual-body';
 import { getScrollProps, getVirtualOptions, type RowVirtualizationOptions } from './virtualization/options';
 
@@ -30,8 +30,8 @@ export function DashboardTable({ children, heightPx, virtualization = false }: D
   const label = query.data.schema.title ?? query.data.schema.dashboardId;
   return <div className="relative">
     <div ref={scrollRef} inert={query.isFetching} {...getScrollProps(heightPx ?? virtualOptions.heightPx ?? 480, label)}>
-      <TablePrimitive aria-label={label} aria-busy={query.isFetching}
-        containerProps={{ style: { overflow: 'visible' } }}>
+      <TableLayout aria-label={label} aria-busy={query.isFetching} isVirtualized={Boolean(virtualization)}
+        isRowActionsEnabled={isRowActionsEnabled} columns={query.data.schema.columns}>
         <slots.Header headerGroups={table.getHeaderGroups()} isRowActionsEnabled={isRowActionsEnabled} />
         {virtualization ? <VirtualBody BodyComponent={slots.Body} scrollRef={scrollRef} options={virtualOptions}
           columnCount={query.data.schema.columns.length + Number(isRowActionsEnabled)}
@@ -40,7 +40,7 @@ export function DashboardTable({ children, heightPx, virtualization = false }: D
           : <slots.Body rows={table.getRowModel().rows} RowComponent={slots.Row} CellComponent={slots.Cell}
             renderers={renderers} selectionName={selectionName} />}
         {children}
-      </TablePrimitive>
+      </TableLayout>
     </div>
     {query.isFetching ? <div aria-hidden="true" data-slot="reload-overlay"
       className="absolute inset-0 bg-white/60" /> : null}
