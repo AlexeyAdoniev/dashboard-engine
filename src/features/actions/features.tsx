@@ -11,6 +11,7 @@ export interface DashboardFeaturesProps extends ComponentProps<'div'> {
 export function DashboardFeatures({ canAddEntity = false, children, className, ...props }: DashboardFeaturesProps) {
   const schema = useDashboardSchema();
   const query = useDashboardQuery();
+
   const { dataSource, dashboardId } = useDashboardDependencies();
   const reload = () => {
     void query.refetch({ cancelRefetch: false });

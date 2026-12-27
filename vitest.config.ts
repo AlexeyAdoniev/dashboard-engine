@@ -5,6 +5,9 @@ import { playwright } from '@vitest/browser-playwright';
 export default defineConfig({
   plugins: [react()],
   test: {
+    sequence: {
+      shuffle: true,
+    },
     projects: [
       { test: { name: 'unit', include: ['src/**/*.test.ts'], environment: 'node' } },
       {
@@ -12,9 +15,11 @@ export default defineConfig({
         test: {
           name: 'browser',
           include: ['src/**/*.test.tsx'],
-          browser: { enabled: true, headless: true, provider: playwright({
-            launchOptions: process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {},
-          }), instances: [{ browser: 'chromium' }] },
+          browser: {
+            enabled: true, headless: true, provider: playwright({
+              launchOptions: process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {},
+            }), instances: [{ browser: 'chromium' }],
+          },
         },
       },
     ],

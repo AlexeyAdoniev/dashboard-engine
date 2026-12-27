@@ -30,6 +30,9 @@ export function useDashboardTableModel({ dataSource, dashboardId, snapshot, isRo
     getColumnCanGlobalFilter: column => filterColumns.some(filterColumn => filterColumn.id === column.id),
     globalFilterFn: (row, columnId, filterValue: string) =>
       matchesFilter(row.original, filterColumns.find(column => column.id === columnId), filterValue),
+    enableMultiSort: false,
+    enableSortingRemoval: true,
+    sortDescFirst: false,
     enableRowSelection: isRowActionsEnabled,
     enableMultiRowSelection: true,
     enableSubRowSelection: false,

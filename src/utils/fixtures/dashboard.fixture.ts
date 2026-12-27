@@ -16,8 +16,8 @@ export const snapshot: DashboardSnapshot = {
           values: {
             completed: { label: 'Completed', variant: 'success' },
             pending: { label: 'Pending', variant: 'warning' },
-          }
-        }
+          },
+        },
       },
     ],
   },

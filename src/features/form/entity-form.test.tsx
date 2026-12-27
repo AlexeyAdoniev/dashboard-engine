@@ -29,11 +29,11 @@ async function openDrawer() {
   await expect.element(dialog).toBeVisible();
   return dialog;
 }
-async function fillForm(shouldSelectStatus = true) {
+async function fillForm({ selectStatus }: { selectStatus: boolean } = { selectStatus: true }) {
   await page.getByRole('textbox', { name: 'Customer' }).fill('New customer');
   await page.getByRole('spinbutton', { name: 'Amount' }).fill('12.5');
   await page.getByRole('spinbutton', { name: 'Rate' }).fill('0');
-  if (shouldSelectStatus) await page.getByRole('combobox', { name: 'Status' }).selectOptions('pending');
+  if (selectStatus) await page.getByRole('combobox', { name: 'Status' }).selectOptions('pending');
 }
 afterEach(async () => {
   await cleanup();
@@ -47,7 +47,7 @@ describe('entity drawer', () => {
 
     await expect.element(page.getByRole('combobox')).not.toBeInTheDocument();
 
-    await fillForm(false);
+    await fillForm({ selectStatus: false });
     await page.getByRole('button', { name: 'Save' }).click();
 
     await expect.element(page.getByRole('cell', { name: 'New customer' })).toBeVisible();
@@ -128,7 +128,7 @@ describe('entity drawer', () => {
   it('requires a status selection before saving', async () => {
     const { createRow } = await mount();
     await openDrawer();
-    await fillForm(false);
+    await fillForm({ selectStatus: false });
 
     await page.getByRole('button', { name: 'Save' }).click();
 
@@ -141,8 +141,8 @@ describe('entity drawer', () => {
     await mount({
       inputs: {
         number: undefined, text: props => <input id={props.id} aria-label="Custom customer"
-          value={props.value} required={props.isRequired} onChange={event => props.onChange(event.currentTarget.value)} />
-      }
+          value={props.value} required={props.isRequired} onChange={event => props.onChange(event.currentTarget.value)} />,
+      },
     });
 
     await openDrawer();

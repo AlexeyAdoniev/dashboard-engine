@@ -32,7 +32,7 @@ describe('editing selected rows', () => {
       const updateRow = vi.fn<NonNullable<DashboardDataSource['updateRow']>>(async (_id, rowId, values) => {
         data = {
           ...data, rows: data.rows.map(row => row.id === rowId ? { ...row, ...values } : row),
-          aggregates: { customer: 'Updated totals', amount: 999 }
+          aggregates: { customer: 'Updated totals', amount: 999 },
         };
       });
       const source = { ...memorySource(), getDashboard: vi.fn(async () => data), updateRow };
@@ -176,8 +176,8 @@ describe('editing selected rows', () => {
       ...snapshot, schema: {
         ...snapshot.schema, rowIdField: 'sku', columns: [
           { id: 'identifier', field: 'sku', label: 'SKU', type: 'number' as const }, ...snapshot.schema.columns,
-        ]
-      }, rows: [{ ...snapshot.rows[0]!, sku: 0 }]
+        ],
+      }, rows: [{ ...snapshot.rows[0]!, sku: 0 }],
     };
     const updateRow = vi.fn<NonNullable<DashboardDataSource['updateRow']>>().mockResolvedValue(undefined);
     await mount({ ...memorySource(data), updateRow });

@@ -25,6 +25,7 @@ The [inventory demo](examples/demo.tsx) runs entirely in memory.
 - [Entity form drawer and default inputs](docs/entity-form.md)
 - [Confirm modal](docs/confirm-modal.md)
 - [Aggregate footer](docs/aggregate-footer.md)
+- [Column sorting: local display order](docs/sorting.md)
 - [Table scrolling, sticky sections, and row virtualization](docs/virtualization.md)
 - [Row actions: multi-row selection](docs/row-actions.md)
 - [State ownership](docs/state.md)

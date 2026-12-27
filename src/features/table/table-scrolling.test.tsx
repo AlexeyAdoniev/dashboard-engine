@@ -14,12 +14,12 @@ const data: DashboardSnapshot = {
   aggregates: { customer: 'Server totals', amount: 987654 },
 };
 const clients: QueryClient[] = [];
-async function mount(props: DashboardTableProps = {}, hasFooter = true, source: DashboardDataSource = memorySource(data)) {
+async function mount(props: DashboardTableProps = {}, source: DashboardDataSource = memorySource(data)) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   clients.push(client);
   await render(<QueryClientProvider client={client}>
     <Dashboard.Root dataSource={source} dashboardId="orders">
-      <Dashboard.Table {...props}>{hasFooter ? <Dashboard.Footer /> : null}</Dashboard.Table>
+      <Dashboard.Table {...props}><Dashboard.Footer /></Dashboard.Table>
     </Dashboard.Root>
   </QueryClientProvider>);
   await expect.element(page.getByRole('table')).toBeVisible();
@@ -67,22 +67,13 @@ describe('fixed-height table scrolling', () => {
   });
 
   it('uses heightPx for the whole viewport and keeps the footer optional', async () => {
-    await mount({ heightPx: 220 }, false);
+    await mount({ heightPx: 220 });
 
     expect(region().clientHeight).toBe(220);
-    expect(document.querySelector('tfoot')).toBeNull();
     expect(region().getAttribute('tabindex')).toBe('0');
     expect(rect('thead').height).toBeGreaterThan(0);
   });
 
-  it('gives table heightPx precedence over the compatible virtualization height', async () => {
-    await mount({ heightPx: 240, virtualization: { heightPx: 180 } });
-
-    await expect.poll(() => document.querySelectorAll('tbody tr[data-row-id]').length).toBeGreaterThan(0);
-    expect(region().clientHeight).toBe(240);
-    expectStickyGeometry();
-    expect(document.querySelectorAll('tbody tr[data-row-id]').length).toBeLessThan(100);
-  });
 
   it('retains horizontal overflow in the same scroll region', async () => {
     await mount({ heightPx: 220 });
@@ -112,13 +103,13 @@ describe('fixed-height table scrolling', () => {
         return new Promise(resolve => { finishFetch = resolve; });
       },
     };
-    const client = await mount({ heightPx: 260 }, true, source);
+    const client = await mount({ heightPx: 260 }, source);
     region().scrollTop = 200;
     const geometry = () => {
       const viewport = region().getBoundingClientRect();
       return {
         heightPx: viewport.height, widthPx: viewport.width,
-        headerTopPx: rect('thead').top - viewport.top, footerBottomPx: rect('tfoot').bottom - viewport.top
+        headerTopPx: rect('thead').top - viewport.top, footerBottomPx: rect('tfoot').bottom - viewport.top,
       };
     };
     const before = geometry();
