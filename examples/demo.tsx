@@ -20,7 +20,7 @@ const snapshot: DashboardSnapshot = {
       { id: 'product', field: 'name', label: 'Product', type: 'text' },
       { id: 'stock', field: 'stock', label: 'Available', type: 'number' },
       { id: 'price', field: 'price', label: 'Unit price', type: 'number', options: { style: 'currency', currency: 'USD' } },
-      { id: 'updated', field: 'updated', label: 'Last updated', type: 'date' },
+      { id: 'created', field: 'created', label: 'Created', type: 'date' },
       {
         id: 'status', field: 'status', label: 'Availability', type: 'status', options: {
           values: {
@@ -34,17 +34,21 @@ const snapshot: DashboardSnapshot = {
     ],
   },
   rows: [
-    { sku: 'KB-001', name: 'Mechanical keyboard', stock: 42, price: 129, updated: '2026-10-12', status: 'available' },
-    { sku: 'MS-002', name: 'Wireless mouse', stock: 5, price: 49.5, updated: '2026-10-13', status: 'low' },
-    { sku: 'DS-003', name: 'Laptop stand', stock: 0, price: 79, updated: '2026-10-14', status: 'unavailable' },
-    ...Array.from({ length: 45 }, (_, index) => ({
-      sku: `IT-${String(index + 4).padStart(3, '0')}`,
-      name: `Inventory item ${String(index + 4).padStart(3, '0')}`,
-      stock: index % 50,
-      price: 39 + index,
-      updated: '2026-10-14',
-      status: index % 50 === 0 ? 'unavailable' : index % 50 < 10 ? 'low' : 'available',
-    })),
+    { sku: 'KB-001', name: 'Mechanical keyboard', stock: 42, price: 129, created: '2026-10-12', status: 'available' },
+    { sku: 'MS-002', name: 'Wireless mouse', stock: 5, price: 49.5, created: '2026-10-13', status: 'low' },
+    { sku: 'DS-003', name: 'Laptop stand', stock: 0, price: 79, created: '2026-10-14', status: 'unavailable' },
+    ...Array.from({ length: 45 }, (_, index) => {
+      const date = new Date();
+      date.setDate(date.getDate() + index);
+      return {
+        sku: `IT-${String(index + 4).padStart(3, '0')}`,
+        name: `Inventory item ${String(index + 4).padStart(3, '0')}`,
+        stock: index % 50,
+        price: 39 + index,
+        created: date.toLocaleDateString('en-US'),
+        status: index % 50 === 0 ? 'unavailable' : index % 50 < 10 ? 'low' : 'available',
+      };
+    }),
   ],
   aggregates: { product: 'Totals', stock: 2353, price: null },
 };

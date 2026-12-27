@@ -45,3 +45,11 @@ npm run lint
 npx playwright install chromium
 npm test          # unit + browser tests
 ```
+
+Enable the pre-push hook once per clone:
+
+```sh
+git config core.hooksPath .githooks
+```
+
+The hook runs build, lint, and all tests in order, blocking the push if any check fails. Browser tests require Chromium (`npx playwright install chromium`).
