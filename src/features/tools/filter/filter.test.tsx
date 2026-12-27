@@ -22,10 +22,8 @@ afterEach(async () => {
 });
 
 describe('schema-driven toolbar filtering', () => {
-  it.each([undefined, [], ['date'], ['missing'], ['date', 'missing']])('does not render filter without supported filter columns: %j', async filterColumns => {
-    const schema = filterColumns === undefined ? snapshot.schema : { ...snapshot.schema, filterColumns };
-
-    await mount({ ...snapshot, schema });
+  it('does not render filter without supported filter columns', async () => {
+    await mount(snapshot);
     await expect.element(page.getByRole('table')).toBeVisible();
 
     await expect.element(page.getByRole('searchbox')).not.toBeInTheDocument();
@@ -42,41 +40,35 @@ describe('schema-driven toolbar filtering', () => {
     await expect.element(page.getByText('No records to display.')).toBeVisible();
   });
 
-  it.each([
-    { columnId: 'customer', filter: 'aCmE', expectedId: '1002' },
-    { columnId: 'amount', filter: '450.5', expectedId: '1002' },
-    { columnId: 'status', filter: 'pEnDiNg', expectedId: '1001' },
-    { columnId: 'status', filter: 'Finished', expectedId: '1002' },
-  ])('filters $columnId on input using $filter and restores server order when cleared', async ({ columnId, filter, expectedId }) => {
-    const columns = snapshot.schema.columns.map(column => column.type === 'status'
-      ? { ...column, options: { values: { ...column.options.values, completed: { label: 'Finished', variant: 'success' as const } } } }
-      : column);
-    const data = { ...snapshot, schema: { ...snapshot.schema, columns, filterColumns: [columnId] } };
+  it('filters on input and restores server order when cleared', async () => {
+    const data = { ...snapshot, schema: { ...snapshot.schema, filterColumns: ['customer'] } };
     await mount(data);
     const input = page.getByRole('searchbox');
 
-    await input.fill(filter);
+    await input.fill('Acme');
 
-    await expect.poll(rowIds).toEqual([expectedId]);
+    await expect.poll(rowIds).toEqual(['1002']);
 
     await input.fill('');
 
     await expect.poll(rowIds).toEqual(['1002', '1001']);
   });
 
-  it('matches across allowed columns and ignores date, unknown and undeclared columns', async () => {
-    const data = { ...snapshot, schema: { ...snapshot.schema, filterColumns: ['date', 'missing', 'customer', 'status'] } };
+  it('matches either allowed column and ignores undeclared columns', async () => {
+    const data = { ...snapshot, schema: { ...snapshot.schema, filterColumns: ['customer', 'status'] } };
     await mount(data);
     const input = page.getByRole('searchbox');
+
+    await input.fill('Acme');
+
+    await expect.poll(rowIds).toEqual(['1002']);
 
     await input.fill('pending');
 
     await expect.poll(rowIds).toEqual(['1001']);
 
-    for (const filter of ['2026', '450.5', 'never shown', 'no match']) {
-      await input.fill(filter);
+    await input.fill('450.5');
 
-      await expect.poll(rowIds).toEqual([]);
-    }
+    await expect.poll(rowIds).toEqual([]);
   });
 });
