@@ -3,6 +3,7 @@ import { DashboardToolbar } from './tools/toolbar';
 import { DashboardRowActions } from './actions/row-actions/row-actions';
 import { DashboardActionBar } from './actions/action-bar';
 import { DashboardFeatures } from './actions/features';
+import { DashboardPagination } from './pagination/pagination';
 import { DashboardTable } from './table/table';
 
 export function AutomaticDashboard(props: DashboardRootProps) {
@@ -13,5 +14,6 @@ export function AutomaticDashboard(props: DashboardRootProps) {
       <DashboardFeatures />
     </DashboardActionBar>
     <DashboardTable />
+    <DashboardPagination />
   </section>}</DashboardRoot>;
 }

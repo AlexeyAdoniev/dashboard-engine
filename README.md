@@ -26,13 +26,14 @@ The [inventory demo](examples/demo.tsx) runs entirely in memory.
 - [Confirm modal](docs/confirm-modal.md)
 - [Aggregate footer](docs/aggregate-footer.md)
 - [Column sorting: local display order](docs/sorting.md)
+- [Server pagination: requests, navigation, and limitations](docs/pagination.md)
 - [Table scrolling, sticky sections, and row virtualization](docs/virtualization.md)
 - [Row actions: multi-row selection](docs/row-actions.md)
 - [State ownership](docs/state.md)
 
 ## Source structure
 
-- [`src/index.ts`](src/index.ts): unchanged public API and named exports.
+- [`src/index.ts`](src/index.ts): public API and named exports.
 - [`src/features/`](src/features/): dashboard composition and feature-owned UI, hooks, and helpers.
 - [`src/components/`](src/components/): shared UI primitives.
 

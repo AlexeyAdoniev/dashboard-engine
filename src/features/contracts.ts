@@ -36,7 +36,13 @@ export interface DashboardSchema {
 export type AggregateValue = string | number | null;
 /** API-calculated values keyed by column ID, not field name. */
 export type DashboardAggregates = Readonly<Record<string, AggregateValue>>;
+export type DashboardRequest = {
+  pagination?: { mode: 'page'; pageIndex: number; pageSize: number };
+};
+export type DashboardPaginationResult = { mode: 'page'; pageIndex: number; pageSize: number; totalRowCount: number };
+
 export interface DashboardSnapshot {
+  pagination?: DashboardPaginationResult;
   schema: DashboardSchema;
   rows: readonly DashboardRow[];
   aggregates?: DashboardAggregates;
@@ -44,7 +50,9 @@ export interface DashboardSnapshot {
 export interface DashboardDataSource {
   /** Stable, non-secret identity including any tenant/auth scope. */
   cacheIdentity: string;
-  getDashboard(dashboardId: string, signal: AbortSignal): Promise<DashboardSnapshot>;
+  /** Omit to load the complete dataset without pagination. */
+  pagination?: { mode: 'page' };
+  getDashboard(dashboardId: string, request: DashboardRequest, signal: AbortSignal): Promise<DashboardSnapshot>;
   /** Return a complete row, including its stable ID and server-owned fields. */
   createRow?(dashboardId: string, values: DashboardRow, signal: AbortSignal): Promise<DashboardRow>;
   /** Update editable field values by stable ID; preserve that ID and omitted server-owned fields. */
@@ -60,5 +68,10 @@ export class DashboardRequestError extends Error {
     super(message, options);
   }
 }
+/** Prefix for cancellation and invalidation of every request in this dashboard scope. */
 export const dashboardQueryKey = (source: DashboardDataSource, dashboardId: string) =>
   ['dashboard', source.cacheIdentity, dashboardId] as const;
+
+/** Exact snapshot key; never write a page response to the dashboard prefix. */
+export const dashboardRequestQueryKey = (source: DashboardDataSource, dashboardId: string, request: DashboardRequest) =>
+  [...dashboardQueryKey(source, dashboardId), request.pagination ?? null] as const;

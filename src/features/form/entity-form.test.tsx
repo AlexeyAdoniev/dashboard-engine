@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { cleanup, render } from 'vitest-browser-react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { Dashboard, TableRow, dashboardQueryKey, type DashboardDataSource, type DashboardRow } from '../../index';
+import { Dashboard, TableRow, dashboardRequestQueryKey, type DashboardDataSource, type DashboardRow } from '../../index';
 import { memorySource, snapshot } from '../../utils/fixtures/dashboard.fixture';
 import { nativeStatusInput } from '../../../examples/status-input';
 
@@ -112,7 +112,7 @@ describe('entity drawer', () => {
     await expect.element(page.getByRole('cell', { name: 'New customer' })).toBeVisible();
     expect(createRow).toHaveBeenCalledExactlyOnceWith('orders', { 'customer.name': 'New customer', amount: 12.5, rate: 0, status: 'pending' }, expect.any(AbortSignal));
     await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
-    expect(client.getQueryData(dashboardQueryKey(source, 'orders'))).toEqual({ ...snapshot, rows: [...snapshot.rows, createdRow] });
+    expect(client.getQueryData(dashboardRequestQueryKey(source, 'orders', {}))).toEqual({ ...snapshot, rows: [...snapshot.rows, createdRow] });
   });
 
   it('requires all rendered fields before saving', async () => {
@@ -181,7 +181,7 @@ describe('entity drawer', () => {
     await expect.poll(() => createRow.mock.calls.length).toBe(1);
     await expect.element(page.getByRole('button', { name: 'Saving…' })).toBeDisabled();
     await expect.element(page.getByRole('textbox', { name: 'Customer' })).toBeDisabled();
-    expect(client.getQueryData(dashboardQueryKey(source, 'orders'))).toEqual(snapshot);
+    expect(client.getQueryData(dashboardRequestQueryKey(source, 'orders', {}))).toEqual(snapshot);
 
     await page.getByRole('button', { name: 'Cancel' }).click();
     resolveRow(createdRow);
@@ -189,7 +189,7 @@ describe('entity drawer', () => {
     expect(createRow.mock.calls[0]![2].aborted).toBe(true);
     await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
     await expect.poll(() => client.isMutating()).toBe(0);
-    expect(client.getQueryData(dashboardQueryKey(source, 'orders'))).toEqual(snapshot);
+    expect(client.getQueryData(dashboardRequestQueryKey(source, 'orders', {}))).toEqual(snapshot);
   });
 
   it('omits every unsupported input and disables an empty form', async () => {

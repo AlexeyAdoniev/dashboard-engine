@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { dashboardQueryKey, type DashboardRow, type DashboardSchema, type DashboardSnapshot } from '../contracts';
+import { dashboardQueryKey, dashboardRequestQueryKey, type DashboardRow, type DashboardSchema, type DashboardSnapshot } from '../contracts';
 import { useDashboardDependencies } from '../context';
 
 export function useEntityMutation(schema: DashboardSchema, row: DashboardRow | undefined, onSuccess: () => void) {
@@ -34,12 +34,12 @@ export function useEntityMutation(schema: DashboardSchema, row: DashboardRow | u
     onSuccess: async createdRow => {
       if (controller.current!.signal.aborted) return;
       const queryKey = dashboardQueryKey(dataSource, dashboardId);
-      if (row) {
-        await client.cancelQueries({ queryKey, exact: true });
+      if (row || dataSource.pagination?.mode === 'page') {
+        await client.cancelQueries({ queryKey });
         if (controller.current!.signal.aborted) return;
-        await client.invalidateQueries({ queryKey, exact: true });
+        await client.invalidateQueries({ queryKey });
       } else if (createdRow) {
-        client.setQueryData<DashboardSnapshot>(queryKey, previous =>
+        client.setQueryData<DashboardSnapshot>(dashboardRequestQueryKey(dataSource, dashboardId, {}), previous =>
           previous ? { ...previous, rows: [...previous.rows, createdRow] } : previous);
       }
       if (!controller.current!.signal.aborted) onSuccess();

@@ -14,7 +14,7 @@ import { nativeStatusInput } from '../examples/status-input';
 let nextId = 1;
 const source: DashboardDataSource = {
   cacheIdentity: 'demo:products',
-  getDashboard: async () => ({
+  getDashboard: async (_dashboardId, _request, _signal) => ({
     schema: {
       version: 1, dashboardId: 'products', entity: 'Product', rowIdField: 'id',
       columns: [
@@ -72,7 +72,7 @@ Use Root's `inputs` prop to override input functions. Each receives `{ id, colum
 - Draft values, validation and mutation state live inside the form, not Root or the table. Input changes do not rerender dashboard rows.
 - `createRow(dashboardId, values, signal)` receives only the rendered field values. It must return a complete, valid `DashboardRow`, including a unique stable row ID and any skipped fields (such as dates). Status selections are sent as schema-defined string codes; when the status input is omitted, the server must supply its default. The server owns defaults and validation.
 - Pending saves disable inputs and Save to avoid duplicate submission. Cancel remains available and aborts the request; consumers must honor the signal. Late responses after dismissal are ignored. An abort cannot undo a write already committed by a server.
-- Success immutably appends the returned row to the current Query snapshot, in existing row order, and closes the drawer. Filter still applies, so a created row may be filtered out. Roots sharing that query key share the new row.
+- In unpaginated mode, success immutably appends the returned row to the current Query snapshot, in existing row order, and closes the drawer. In [page mode](pagination.md), success cancels and invalidates every cached page in the dashboard/authorization scope, awaiting active refetches rather than appending to a page. The current page is retained and the created record may not appear there. Filter still applies, so a created row may be filtered out. Roots sharing that query key share the new row.
 - Errors are normalized to `Error`, displayed in the form, and retain the draft for retry. No automatic mutation retries are configured.
 - Cancel, Escape, unmount, or a change in dashboard/source cache identity or schema discard the form. Opening the drawer and typing do not make requests.
 - This is create-only; no row editing or delete flow is included. No date inputs, client aggregate calculations, or optimistic rows are added. Aggregates remain unchanged until the next snapshot fetch. Reload is authoritative: persistence and updated aggregates belong to the consumer's server/data source.
