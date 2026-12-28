@@ -1,4 +1,5 @@
-import { useId, useRef, type ComponentProps } from 'react';
+import { useId, useRef, useLayoutEffect, type ComponentProps } from 'react';
+import { useDashboardPagination } from '../pagination/use-pagination';
 import { useDashboardDependencies } from '../context';
 import { useDashboardQuery } from '../use-dashboard-query';
 import { useDashboardTable } from './context';
@@ -22,6 +23,10 @@ export function DashboardTable({ children, heightPx, virtualization = false }: D
   const { slots: overrides, renderers, isRowActionsEnabled } = useDashboardDependencies();
   const selectionName = useId();
   const scrollRef = useRef<HTMLDivElement>(null);
+  const { pageIndex, pageSize } = useDashboardPagination();
+  useLayoutEffect(() => {
+    if (scrollRef.current) scrollRef.current.scrollTop = 0;
+  }, [pageIndex, pageSize]);
   const virtualOptions = getVirtualOptions(virtualization);
   const slots = { ...defaultSlots, ...overrides };
   if (query.isPending) return <slots.Loading />;

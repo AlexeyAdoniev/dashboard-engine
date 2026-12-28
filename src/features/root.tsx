@@ -8,6 +8,7 @@ import { DependenciesContext, type Dependencies } from './context';
 import { QueryContext, useDashboardSnapshotQuery } from './use-dashboard-query';
 import { TableContext } from './table/context';
 import { useDashboardTableModel } from './table/use-table-model';
+import { PaginationContext, usePaginationState, usePaginationCorrection, defaultPageSize } from './pagination/use-pagination';
 
 export interface DashboardRootProps {
   dataSource: DashboardDataSource;
@@ -26,13 +27,24 @@ export function DashboardRoot(props: DashboardRootProps) {
 }
 
 function DashboardRootContent(props: DashboardRootProps) {
-  const query = useDashboardSnapshotQuery(props.dataSource, props.dashboardId, props.refetchOnWindowFocus ?? true);
+  const pagination = usePaginationState(props.dataSource, props.dashboardId);
+  const query = useDashboardSnapshotQuery(props.dataSource, props.dashboardId, pagination.request, props.refetchOnWindowFocus ?? true);
+  usePaginationCorrection(query.data, pagination);
+  const requestedPagination = pagination.request.pagination;
+  const paginationContext = {
+    pageIndex: requestedPagination?.pageIndex ?? 0,
+    pageSize: requestedPagination?.pageSize ?? defaultPageSize,
+    totalRowCount: query.data?.pagination ? query.data.pagination.totalRowCount : pagination.totalRowCount,
+    isFetching: query.isFetching,
+    setPageIndex: pagination.setPageIndex,
+  };
   const isRowActionsEnabled = props.isRowActionsEnabled ?? false;
   const table = useDashboardTableModel({
     dataSource: props.dataSource,
     dashboardId: props.dashboardId,
     snapshot: query.data,
     isRowActionsEnabled,
+    request: pagination.request,
   });
   const dependencies = useMemo<Dependencies>(() => ({
     dataSource: props.dataSource,
@@ -44,11 +56,13 @@ function DashboardRootContent(props: DashboardRootProps) {
   }), [props.dataSource, props.dashboardId, props.inputs, props.renderers, props.slots, isRowActionsEnabled]);
   return (
     <DependenciesContext.Provider value={dependencies}>
-      <QueryContext.Provider value={query}>
-        <TableContext.Provider value={table}>
-          {props.children}
-        </TableContext.Provider>
-      </QueryContext.Provider>
+      <PaginationContext.Provider value={paginationContext}>
+        <QueryContext.Provider value={query}>
+          <TableContext.Provider value={table}>
+            {props.children}
+          </TableContext.Provider>
+        </QueryContext.Provider>
+      </PaginationContext.Provider>
     </DependenciesContext.Provider>
   );
 }

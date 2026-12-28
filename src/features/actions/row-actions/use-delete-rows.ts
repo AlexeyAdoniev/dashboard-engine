@@ -1,11 +1,13 @@
 import { useEffect, useRef } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { dashboardQueryKey, type DashboardSnapshot } from '../../contracts';
+import { useDashboardTable } from '../../table/context';
+import { dashboardQueryKey, dashboardRequestQueryKey, type DashboardSnapshot } from '../../contracts';
 import { useDashboardDependencies } from '../../context';
 
 export function useDeleteRows(rowIds: (string | number)[]) {
   const { dataSource, dashboardId } = useDashboardDependencies();
   const client = useQueryClient();
+  const table = useDashboardTable();
   const controller = useRef<AbortController | null>(null);
   const isBulk = rowIds.length > 1;
   useEffect(() => {
@@ -32,14 +34,18 @@ export function useDeleteRows(rowIds: (string | number)[]) {
     onSuccess: async () => {
       if (controller.current!.signal.aborted) return;
       const queryKey = dashboardQueryKey(dataSource, dashboardId);
-      await client.cancelQueries({ queryKey, exact: true });
+      await client.cancelQueries({ queryKey });
       if (controller.current!.signal.aborted) return;
       const deletedIds = new Set(rowIds);
-      client.setQueryData<DashboardSnapshot>(queryKey, previous => previous ? {
-        ...previous, rows: previous.rows.filter(row => !deletedIds.has(row[previous.schema.rowIdField]!)),
-      } : previous);
+      if (dataSource.pagination === undefined) {
+        client.setQueryData<DashboardSnapshot>(dashboardRequestQueryKey(dataSource, dashboardId, {}), previous => previous ? {
+          ...previous, rows: previous.rows.filter(row => !deletedIds.has(row[previous.schema.rowIdField]!)),
+        } : previous);
+      } else {
+        table.resetRowSelection(true);
+      }
       // Refresh the full server snapshot, including aggregates, without calculating them locally.
-      await client.invalidateQueries({ queryKey, exact: true });
+      await client.invalidateQueries({ queryKey });
     },
   });
   return mutation;

@@ -3,7 +3,7 @@ import { page, userEvent } from 'vitest/browser';
 import { cleanup, render } from 'vitest-browser-react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
-import { Dashboard, useDashboardRowActions, type DashboardDataSource } from '../../../index';
+import { Dashboard, dashboardRequestQueryKey, useDashboardRowActions, type DashboardDataSource } from '../../../index';
 import { memorySource, snapshot } from '../../../utils/fixtures/dashboard.fixture';
 
 const clients: QueryClient[] = [];
@@ -176,7 +176,7 @@ describe('beta row actions', () => {
     // Assert
     await expect.poll(() => deleteBulk.mock.calls.length).toBe(1);
     await expect.element(page.getByTestId('selections')).toBeEmptyDOMElement();
-    await expect.poll(() => clients[0]!.getQueryData<{ aggregates: unknown }>(['dashboard', source.cacheIdentity, 'orders'])?.aggregates)
+    await expect.poll(() => clients[0]!.getQueryData<{ aggregates: unknown }>(dashboardRequestQueryKey(source, 'orders', {}))?.aggregates)
       .toEqual({ customer: 'Server total' });
     expect(deleteBulk).toHaveBeenCalledExactlyOnceWith('orders', ['1002', '1001'], expect.any(AbortSignal));
     expect(deleteRow).not.toHaveBeenCalled();
@@ -227,7 +227,7 @@ describe('beta row actions', () => {
     await page.getByRole('button', { name: 'Confirm', exact: true }).click();
 
     // Act
-    clients[0]!.setQueryData(['dashboard', source.cacheIdentity, 'orders'], {
+    clients[0]!.setQueryData(dashboardRequestQueryKey(source, 'orders', {}), {
       ...snapshot, rows: snapshot.rows.filter(row => row.id !== '1002'),
     });
 
@@ -431,7 +431,7 @@ describe('beta row actions', () => {
 
   it('uses stable IDs across reorder and refresh, and permanently prunes removed rows', async () => {
     const source = memorySource();
-    const key = ['dashboard', source.cacheIdentity, 'orders'];
+    const key = dashboardRequestQueryKey(source, 'orders', {});
     await mount(<Dashboard.Root dataSource={source} dashboardId="orders" isRowActionsEnabled>
       <Selection /><Dashboard.Table />
     </Dashboard.Root>);
@@ -488,7 +488,7 @@ describe('beta row actions', () => {
     await expect.element(selectedCheckbox('1002')).toBeVisible();
     await expect.element(selectedCheckbox('1002')).not.toBeChecked();
     await selectedCheckbox('1002').click();
-    clients[0]!.setQueryData(['dashboard', source.cacheIdentity, 'orders'], {
+    clients[0]!.setQueryData(dashboardRequestQueryKey(source, 'orders', {}), {
       ...snapshot, schema: { ...snapshot.schema, rowIdField: 'otherId' },
       rows: snapshot.rows.map(row => ({ ...row, otherId: row.id! })),
     });

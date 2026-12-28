@@ -8,7 +8,8 @@ The footer is opt-in: place `Dashboard.Footer` **inside** `Dashboard.Table`, not
 </Dashboard.Table>
 ```
 
-The API/DataSource supplies optional, already-calculated `aggregates` alongside `schema` and `rows` in the same snapshot:
+The API/DataSource supplies optional, already-calculated `aggregates` alongside `schema` and `rows` in the same snapshot. Pagination metadata is required only for paginated snapshots. If pagination enabled (pagination.md), aggregates must represent the **complete server result set**, not the current page. Local filtering/sorting never alters them. Navigation belongs outside the table, not in this footer, since footers disappear for empty pages:
+
 
 - Aggregate keys match **column IDs**, not field names. Values are numbers, strings, or `null`. Unknown keys are ignored; missing and null values render empty cells, preserving schema column order and alignment.
 - All calculations, including dependencies between aggregates, belong to the API. The frontend only displays the supplied values; there are no calculation callbacks or aggregate props.

@@ -6,7 +6,7 @@ import { http, HttpResponse } from 'msw';
 import { setupWorker } from 'msw/browser';
 import type { ReactNode } from 'react';
 import {
-  Dashboard, DashboardRequestError,
+  Dashboard, DashboardRequestError, dashboardRequestQueryKey,
   type DashboardDataSource,
 } from '../index';
 import { memorySource, snapshot } from '../utils/fixtures/dashboard.fixture';
@@ -109,7 +109,7 @@ describe('dashboard integration', () => {
       rows: [{ sku: 'widget', remaining: 0.25 }],
     };
     const getDashboard = vi.fn(async (id: string) => id === 'inventory' ? inventory : snapshot);
-    const source = { cacheIdentity: 'dynamic', getDashboard };
+    const source: DashboardDataSource = { cacheIdentity: 'dynamic', getDashboard };
     const view = await mount(<Dashboard dataSource={source} dashboardId="orders" />);
     await expect.element(page.getByRole('table', { name: 'Orders' })).toBeVisible();
 
@@ -171,7 +171,7 @@ describe('dashboard integration', () => {
       'Totals', '$1,000.00', '50%', '', '',
     ]);
 
-    clients[0]!.setQueryData(['dashboard', source.cacheIdentity, 'orders'], {
+    clients[0]!.setQueryData(dashboardRequestQueryKey(source, 'orders', {}), {
       ...snapshot, aggregates: { customer: 'Updated totals', amount: 100, rate: 0.1 },
     });
     await expect.element(footer.getByText('$100.00')).toBeVisible();
@@ -199,7 +199,7 @@ describe('dashboard integration', () => {
     ]);
     expect(footer.element().querySelector('b')).toBeNull();
 
-    clients[0]!.setQueryData(['dashboard', source.cacheIdentity, 'orders'], {
+    clients[0]!.setQueryData(dashboardRequestQueryKey(source, 'orders', {}), {
       ...snapshot,
       schema: { ...snapshot.schema, columns: [snapshot.schema.columns[1]!, snapshot.schema.columns[0]!] },
       aggregates: { amount: 42, customer: null },
@@ -218,11 +218,11 @@ describe('dashboard integration', () => {
 
     await expect.element(page.getByTestId('totals')).not.toBeInTheDocument();
 
-    clients[0]!.setQueryData(['dashboard', source.cacheIdentity, 'orders'], {
+    clients[0]!.setQueryData(dashboardRequestQueryKey(source, 'orders', {}), {
       ...snapshot, aggregates: { customer: 'Totals' },
     });
     await expect.element(page.getByTestId('totals')).toBeVisible();
-    clients[0]!.setQueryData(['dashboard', source.cacheIdentity, 'orders'], snapshot);
+    clients[0]!.setQueryData(dashboardRequestQueryKey(source, 'orders', {}), snapshot);
 
     await expect.element(page.getByTestId('totals')).not.toBeInTheDocument();
   });
@@ -270,7 +270,7 @@ describe('dashboard integration', () => {
     let signal: AbortSignal | undefined;
     const source: DashboardDataSource = {
       cacheIdentity: 'abort',
-      getDashboard: vi.fn((_id, requestSignal) => {
+      getDashboard: vi.fn((_id, _request, requestSignal) => {
         signal = requestSignal;
         return new Promise<typeof snapshot>(() => { });
       }),
@@ -290,7 +290,7 @@ describe('dashboard integration', () => {
     await worker.start({ quiet: true });
     const source: DashboardDataSource = {
       cacheIdentity: 'mock-http',
-      async getDashboard(_id, signal) {
+      async getDashboard(_id, _request, signal) {
         const response = await fetch('/mock/dashboard', { signal });
         if (!response.ok) throw new DashboardRequestError('Request failed');
         return response.json();

@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { useTable } from '@tanstack/react-table';
-import type { DashboardDataSource, DashboardRow, DashboardSnapshot } from '../contracts';
+import type { DashboardDataSource, DashboardRequest, DashboardRow, DashboardSnapshot } from '../contracts';
 import { createColumns } from './columns';
 import { dashboardTableFeatures } from './table-config';
 import { getFilterColumns, matchesFilter } from '../tools/filter/filtering';
@@ -11,15 +11,16 @@ interface DashboardTableOptions {
   dashboardId: string;
   snapshot: DashboardSnapshot | undefined;
   isRowActionsEnabled: boolean;
+  request: DashboardRequest;
 }
 
 const emptyRows: DashboardRow[] = [];
 const emptyColumns: ReturnType<typeof createColumns> = [];
 
-export function useDashboardTableModel({ dataSource, dashboardId, snapshot, isRowActionsEnabled }: DashboardTableOptions) {
+export function useDashboardTableModel({ dataSource, dashboardId, snapshot, isRowActionsEnabled, request }: DashboardTableOptions) {
   const columns = useMemo(() => snapshot ? createColumns(snapshot.schema.columns) : emptyColumns, [snapshot]);
   const filterColumns = useMemo(() => getFilterColumns(snapshot?.schema), [snapshot]);
-  const selectionScope = JSON.stringify([dataSource.cacheIdentity, dashboardId, snapshot?.schema.rowIdField]);
+  const selectionScope = JSON.stringify([dataSource.cacheIdentity, dashboardId, snapshot?.schema.rowIdField, request.pagination]);
   const { rowSelection, onRowSelectionChange } = useRowSelection({ snapshot, selectionScope, isRowActionsEnabled });
 
   return useTable({

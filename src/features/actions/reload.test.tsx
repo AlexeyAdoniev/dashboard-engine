@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { page } from 'vitest/browser';
+import { cleanup, render } from 'vitest-browser-react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import {
@@ -23,8 +24,8 @@ function deferredSnapshot() {
   });
   return { promise, resolve, reject };
 }
-afterEach(() => {
-  cleanup();
+afterEach(async () => {
+  await cleanup();
   clients.splice(0).forEach(client => client.clear());
 });
 
@@ -38,20 +39,23 @@ describe('dashboard reload', () => {
       };
       const children = <><Dashboard.Toolbar>Custom heading</Dashboard.Toolbar><Dashboard.Features /><Dashboard.Table /></>;
 
-      if (layout === 'automatic') mount(<Dashboard dataSource={source} dashboardId="orders" />);
-      if (layout === 'custom children') mount(<Dashboard dataSource={source} dashboardId="orders">{children}</Dashboard>);
-      if (layout === 'root with toolbar') mount(<Dashboard.Root dataSource={source} dashboardId="orders">{children}</Dashboard.Root>);
-      if (layout === 'root without toolbar') mount(<Dashboard.Root dataSource={source} dashboardId="orders"><Dashboard.Features /><Dashboard.Table /></Dashboard.Root>);
-      if (layout === 'root without table') mount(<Dashboard.Root dataSource={source} dashboardId="orders"><Dashboard.Features /><p>Custom presentation</p></Dashboard.Root>);
+      if (layout === 'automatic') await mount(<Dashboard dataSource={source} dashboardId="orders" />);
+      if (layout === 'custom children') await mount(<Dashboard dataSource={source} dashboardId="orders">{children}</Dashboard>);
+      if (layout === 'root with toolbar') await mount(<Dashboard.Root dataSource={source} dashboardId="orders">{children}</Dashboard.Root>);
+      if (layout === 'root without toolbar') await mount(<Dashboard.Root dataSource={source} dashboardId="orders"><Dashboard.Features /><Dashboard.Table /></Dashboard.Root>);
+      if (layout === 'root without table') await mount(<Dashboard.Root dataSource={source} dashboardId="orders"><Dashboard.Features /><p>Custom presentation</p></Dashboard.Root>);
 
-      expect(screen.getByRole('button', { name: 'Reload' }).closest('[data-slot="dashboard-control"]')).not.toBeNull();
-      expect(screen.getAllByRole('button', { name: 'Reload' })).toHaveLength(1);
-      expect((screen.getByRole('button', { name: 'Reload' }) as HTMLButtonElement).disabled).toBe(true);
+      const button = page.getByRole('button', { name: 'Reload' });
+      expect(button.element().closest('[data-slot="dashboard-control"]')).not.toBeNull();
+      expect(button.elements()).toHaveLength(1);
+      await expect.element(button).toBeDisabled();
+
       pending.resolve(snapshot);
-      await waitFor(() => expect((screen.getByRole('button', { name: 'Reload' }) as HTMLButtonElement).disabled).toBe(false));
-      fireEvent.click(screen.getByRole('button', { name: 'Reload' }));
-      await waitFor(() => expect(source.getDashboard).toHaveBeenCalledTimes(2));
-      expect(screen.getAllByRole('button', { name: 'Reload' })).toHaveLength(1);
+      await expect.element(button).toBeEnabled();
+      await button.click();
+
+      await expect.poll(() => source.getDashboard).toHaveBeenCalledTimes(2);
+      expect(button.elements()).toHaveLength(1);
     },
   );
 
@@ -62,12 +66,12 @@ describe('dashboard reload', () => {
         getDashboard: vi.fn().mockResolvedValue(snapshot),
       };
 
-      if (layout === 'custom children') mount(<Dashboard dataSource={source} dashboardId="orders"><Dashboard.Table /></Dashboard>);
-      if (layout === 'root without features') mount(<Dashboard.Root dataSource={source} dashboardId="orders"><Dashboard.Table /></Dashboard.Root>);
-      if (layout === 'root without children') mount(<Dashboard.Root dataSource={source} dashboardId="orders" />);
-      await waitFor(() => expect(source.getDashboard).toHaveBeenCalledTimes(1));
+      if (layout === 'custom children') await mount(<Dashboard dataSource={source} dashboardId="orders"><Dashboard.Table /></Dashboard>);
+      if (layout === 'root without features') await mount(<Dashboard.Root dataSource={source} dashboardId="orders"><Dashboard.Table /></Dashboard.Root>);
+      if (layout === 'root without children') await mount(<Dashboard.Root dataSource={source} dashboardId="orders" />);
 
-      expect(screen.queryByRole('button', { name: 'Reload' })).toBeNull();
+      await expect.poll(() => source.getDashboard).toHaveBeenCalledTimes(1);
+      await expect.element(page.getByRole('button', { name: 'Reload' })).not.toBeInTheDocument();
     },
   );
 
@@ -89,30 +93,33 @@ describe('dashboard reload', () => {
       rows: [{ id: '2000', amount: 99, 'customer.name': 'Updated company' }],
       aggregates: { amount: 99, customer: 'Updated totals' },
     };
-    mount(<Dashboard.Root dataSource={source} dashboardId="orders" >
+    await mount(<Dashboard.Root dataSource={source} dashboardId="orders" >
       <Dashboard.Features />
       <Dashboard.Table><Dashboard.Footer data-testid="totals" /></Dashboard.Table>
     </Dashboard.Root>);
-    await screen.findByText('Acme Ltd.');
-    const button = screen.getByRole('button', { name: 'Reload' }) as HTMLButtonElement;
+    await expect.element(page.getByText('Acme Ltd.')).toBeVisible();
+    const button = page.getByRole('button', { name: 'Reload' });
 
-    fireEvent.click(button);
-    await waitFor(() => expect(button.disabled).toBe(true));
-    fireEvent.click(button);
+    await button.click();
+    await expect.element(button).toBeDisabled();
+    // A native click on a disabled button must not enqueue another request.
+    (button.element() as HTMLButtonElement).click();
 
-    expect(button.getAttribute('type')).toBe('button');
-    expect(button.getAttribute('aria-busy')).toBe('true');
+    await expect.element(button).toHaveAttribute('type', 'button');
+    await expect.element(button).toHaveAttribute('aria-busy', 'true');
     expect(source.getDashboard).toHaveBeenCalledTimes(2);
-    expect(screen.getByText('Acme Ltd.')).toBeTruthy();
-    expect(within(screen.getByTestId('totals')).getByText('$450.50')).toBeTruthy();
+    await expect.element(page.getByText('Acme Ltd.')).toBeVisible();
+    await expect.element(page.getByTestId('totals').getByText('$450.50')).toBeVisible();
+
     refresh.resolve(updatedSnapshot);
-    await screen.findByText('Updated company');
-    await waitFor(() => expect(button.disabled).toBe(false));
-    expect(button.getAttribute('aria-busy')).toBe('false');
-    expect(screen.getAllByRole('columnheader').map(cell => cell.textContent)).toEqual(['Updated amount', 'Updated customer']);
-    expect(screen.getAllByRole('row')[1]?.getAttribute('data-row-id')).toBe('2000');
-    expect(within(screen.getByTestId('totals')).getByText('Updated totals')).toBeTruthy();
-    expect(screen.queryByText('Acme Ltd.')).toBeNull();
+
+    await expect.element(page.getByText('Updated company')).toBeVisible();
+    await expect.element(button).toBeEnabled();
+    await expect.element(button).toHaveAttribute('aria-busy', 'false');
+    expect(page.getByRole('columnheader').elements().map(cell => cell.textContent)).toEqual(['Updated amount', 'Updated customer']);
+    expect(page.getByRole('row').elements()[1]?.getAttribute('data-row-id')).toBe('2000');
+    await expect.element(page.getByTestId('totals').getByText('Updated totals')).toBeVisible();
+    await expect.element(page.getByText('Acme Ltd.')).not.toBeInTheDocument();
   });
 
   it('keeps reload available with overridden pending, empty and error slots and recovers from failures', async () => {
@@ -128,51 +135,59 @@ describe('dashboard reload', () => {
     const CustomLoading = () => <p>Custom loading</p>;
     const CustomEmpty = () => <p>Custom empty</p>;
     const CustomError = ({ error }: ErrorProps) => <p role="alert">{error.message}</p>;
-    mount(<Dashboard dataSource={source} dashboardId="orders" slots={{
+
+    await mount(<Dashboard dataSource={source} dashboardId="orders" slots={{
       Loading: CustomLoading, Empty: CustomEmpty, Error: CustomError,
     }} />);
-    expect(screen.getByText('Custom loading')).toBeTruthy();
-    const button = screen.getByRole('button', { name: 'Reload' }) as HTMLButtonElement;
+
+    await expect.element(page.getByText('Custom loading')).toBeVisible();
+    const button = page.getByRole('button', { name: 'Reload' });
 
     initial.resolve({ ...snapshot, rows: [] });
-    await screen.findByText('Custom empty');
-    fireEvent.click(button);
-    await screen.findByText('Initial reload failed');
-    expect(button.disabled).toBe(false);
-    fireEvent.click(button);
-    await screen.findByText('Acme Ltd.');
-    fireEvent.click(button);
-    await waitFor(() => expect(button.disabled).toBe(true));
-    failedRefresh.reject(new Error('Background reload failed'));
-    await screen.findByText('Background reload failed');
-    fireEvent.click(button);
+    await expect.element(page.getByText('Custom empty')).toBeVisible();
+    await button.click();
 
-    await screen.findByText('Acme Ltd.');
+    await expect.element(page.getByText('Initial reload failed')).toBeVisible();
+    await expect.element(button).toBeEnabled();
+
+    await button.click();
+
+    await expect.element(page.getByText('Acme Ltd.')).toBeVisible();
+
+    await button.click();
+    await expect.element(button).toBeDisabled();
+    failedRefresh.reject(new Error('Background reload failed'));
+
+    await expect.element(page.getByText('Background reload failed')).toBeVisible();
+
+    await button.click();
+
+    await expect.element(page.getByText('Acme Ltd.')).toBeVisible();
     expect(source.getDashboard).toHaveBeenCalledTimes(5);
-    expect(button.disabled).toBe(false);
-    expect(screen.getAllByRole('button', { name: 'Reload' })).toHaveLength(1);
+    await expect.element(button).toBeEnabled();
+    expect(button.elements()).toHaveLength(1);
   });
 
   it('refetches only the current dashboard and source scope after props change', async () => {
     const first: DashboardDataSource = { cacheIdentity: 'first', getDashboard: vi.fn().mockResolvedValue(snapshot) };
     const second: DashboardDataSource = { cacheIdentity: 'second', getDashboard: vi.fn().mockResolvedValue(snapshot) };
-    const view = mount(<>
+    const view = await mount(<>
       <section aria-label="target"><Dashboard dataSource={first} dashboardId="orders" /></section>
       <section aria-label="unrelated"><Dashboard dataSource={first} dashboardId="unrelated" /></section>
     </>);
-    await waitFor(() => expect(screen.getAllByRole('table')).toHaveLength(2));
+    await expect.poll(() => page.getByRole('table').elements()).toHaveLength(2);
 
-    view.rerender(<QueryClientProvider client={clients[0]!}>
+    await view.rerender(<QueryClientProvider client={clients[0]!}>
       <section aria-label="target"><Dashboard dataSource={second} dashboardId="new-orders" /></section>
       <section aria-label="unrelated"><Dashboard dataSource={first} dashboardId="unrelated" /></section>
     </QueryClientProvider>);
-    const button = within(screen.getByRole('region', { name: 'target' })).getByRole('button', { name: 'Reload' }) as HTMLButtonElement;
-    await waitFor(() => expect(button.disabled).toBe(false));
-    fireEvent.click(button);
+    const button = page.getByRole('region', { name: 'target' }).getByRole('button', { name: 'Reload' });
+    await expect.element(button).toBeEnabled();
+    await button.click();
 
-    await waitFor(() => expect(second.getDashboard).toHaveBeenCalledTimes(2));
+    await expect.poll(() => second.getDashboard).toHaveBeenCalledTimes(2);
     expect(first.getDashboard).toHaveBeenCalledTimes(2);
-    expect(second.getDashboard).toHaveBeenLastCalledWith('new-orders', expect.any(AbortSignal));
+    expect(second.getDashboard).toHaveBeenLastCalledWith('new-orders', {}, expect.any(AbortSignal));
   });
 
   it('shares refresh state and results between observers of the same query without duplicate requests', async () => {
@@ -181,34 +196,40 @@ describe('dashboard reload', () => {
       cacheIdentity: 'shared-reload',
       getDashboard: vi.fn().mockResolvedValueOnce(snapshot).mockReturnValueOnce(refresh.promise),
     };
-    mount(<>
+    await mount(<>
       <Dashboard dataSource={source} dashboardId="orders" />
       <Dashboard.Root dataSource={source} dashboardId="orders"><Dashboard.Features /><Dashboard.Table /></Dashboard.Root>
     </>);
-    await waitFor(() => expect(screen.getAllByRole('table')).toHaveLength(2));
-    const buttons = screen.getAllByRole('button', { name: 'Reload' }) as HTMLButtonElement[];
+    await expect.poll(() => page.getByRole('table').elements()).toHaveLength(2);
+    const buttons = page.getByRole('button', { name: 'Reload' });
 
-    fireEvent.click(buttons[0]!);
-    await waitFor(() => expect(buttons.every(button => button.disabled)).toBe(true));
-    fireEvent.click(buttons[1]!);
+    await buttons.nth(0).click();
+
+    await expect.element(buttons.nth(0)).toBeDisabled();
+    await expect.element(buttons.nth(1)).toBeDisabled();
+
+    (buttons.nth(1).element() as HTMLButtonElement).click();
     refresh.resolve({ ...snapshot, rows: [] });
 
-    await waitFor(() => expect(screen.getAllByText('No records to display.')).toHaveLength(2));
+    await expect.poll(() => page.getByText('No records to display.').elements()).toHaveLength(2);
     expect(source.getDashboard).toHaveBeenCalledTimes(2);
-    expect(buttons.every(button => !button.disabled)).toBe(true);
+    await expect.element(buttons.nth(0)).toBeEnabled();
+    await expect.element(buttons.nth(1)).toBeEnabled();
   });
 
-  it('supports query-independent reload presentation and does not submit a surrounding form', () => {
+  it('supports query-independent reload presentation and does not submit a surrounding form', async () => {
     const onReload = vi.fn();
     const onSubmit = vi.fn(event => event.preventDefault());
-    const view = render(<form onSubmit={onSubmit}><ReloadButton isFetching={false} onReload={onReload} /></form>);
+    const view = await render(<form onSubmit={onSubmit}><ReloadButton isFetching={false} onReload={onReload} /></form>);
+    const button = page.getByRole('button', { name: 'Reload' });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Reload' }));
-    view.rerender(<form onSubmit={onSubmit}><ReloadButton isFetching={true} onReload={onReload} /></form>);
-    fireEvent.click(screen.getByRole('button', { name: 'Reload' }));
+    await button.click();
+    await view.rerender(<form onSubmit={onSubmit}><ReloadButton isFetching={true} onReload={onReload} /></form>);
+    (button.element() as HTMLButtonElement).click();
 
     expect(onReload).toHaveBeenCalledTimes(1);
     expect(onSubmit).not.toHaveBeenCalled();
-    expect(screen.getByRole('button', { name: 'Reload' }).getAttribute('aria-busy')).toBe('true');
+    await expect.element(button).toBeDisabled();
+    await expect.element(button).toHaveAttribute('aria-busy', 'true');
   });
 });

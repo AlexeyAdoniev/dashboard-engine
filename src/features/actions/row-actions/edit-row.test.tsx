@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { cleanup, render } from 'vitest-browser-react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { Dashboard, type DashboardDataSource } from '../../../index';
+import { Dashboard, dashboardRequestQueryKey, type DashboardDataSource } from '../../../index';
 import { nativeStatusInput } from '../../../../examples/status-input';
 import { memorySource, snapshot } from '../../../utils/fixtures/dashboard.fixture';
 
@@ -58,7 +58,7 @@ describe('editing selected rows', () => {
         'customer.name': 'Edited company', amount: 0, rate: 0.25, status: 'completed',
       }, expect.any(AbortSignal));
       expect(source.getDashboard).toHaveBeenCalledTimes(2);
-      expect(clients[0]!.getQueryData(['dashboard', source.cacheIdentity, 'orders'])).toEqual(data);
+      expect(clients[0]!.getQueryData(dashboardRequestQueryKey(source, 'orders', {}))).toEqual(data);
       await expect.element(page.getByRole('checkbox', { name: 'Select row 1002' })).toBeChecked();
       if (isComposed) await expect.element(page.getByRole('cell', { name: 'Updated totals', exact: true })).toBeVisible();
     });
@@ -157,7 +157,7 @@ describe('editing selected rows', () => {
     await page.getByRole('button', { name: 'Save', exact: true }).click();
     await expect.element(page.getByRole('button', { name: 'Saving…' })).toBeDisabled();
 
-    clients[0]!.setQueryData(['dashboard', source.cacheIdentity, 'orders'], {
+    clients[0]!.setQueryData(dashboardRequestQueryKey(source, 'orders', {}), {
       ...snapshot, rows: snapshot.rows.filter(row => row.id !== '1002'),
     });
 
