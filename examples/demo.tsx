@@ -8,6 +8,7 @@ import './styles.css';
 
 
 
+// Fetched schemas require version, dashboardId, rowIdField and columns; unknown column types are dropped before rendering.
 const snapshot: DashboardSnapshot = {
   schema: {
     version: 1,

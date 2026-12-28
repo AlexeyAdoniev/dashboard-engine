@@ -39,7 +39,7 @@ The consumer owns transport adaptation and `QueryClientProvider`. Normalize your
 
 ## Requests and consistency
 
-At the query boundary, [`validateDashboardSnapshot`](../src/features/validate-dashboard-snapshot.ts) coordinates feature-specific validation before caching a response. Pagination owns its metadata checks through `validatePaginationResult`; schema and rows remain trusted adapter contracts, not runtime-validated here.
+At the query boundary, [`validateDashboardSnapshot`](../src/features/validate-dashboard-snapshot.ts) coordinates feature-specific validation before caching a response. Pagination owns its metadata checks through `validatePaginationResult`; `validateDashboardSchema` checks required schema fields and removes unsupported column types. See [schema validation](schema.md#runtime-schema-validation). Rows remain a trusted adapter contract.
 
 - Requests and state use zero-based page indices; labels use one-based page numbers. Initial index is 0 and the fixed page size is **25**. No page-size selector or configurable/controlled pagination API is provided in v1.
 - Page responses require an exact, non-negative safe-integer `totalRowCount` for the server dataset, before any page-local filtering. Mode, page index and size must match the request; mismatches become recoverable query errors. Never put a server-clamped different page into the requested page's cache entry.

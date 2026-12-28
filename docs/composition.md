@@ -37,7 +37,7 @@ See the exported prop interfaces alongside [`Header`](../src/features/table/part
 
 ## Source layout
 
-[`src/index.ts`](../src/index.ts) is the public entry point. Implementation modules are grouped by feature rather than separate controller, model, and presentation layers. [`validate-dashboard-snapshot.ts`](../src/features/validate-dashboard-snapshot.ts) coordinates feature-specific response validation at the query boundary.
+[`src/index.ts`](../src/index.ts) is the public entry point. Implementation modules are grouped by feature rather than separate controller, model, and presentation layers. [`validate-dashboard-snapshot.ts`](../src/features/validate-dashboard-snapshot.ts) coordinates feature-specific response validation at the query boundary, including [`schema validation`](schema.md#runtime-schema-validation).
 
 [`features/dashboard.tsx`](../src/features/dashboard.tsx) assembles the namespace from feature modules. Automatic and composed layouts share [`features/root.tsx`](../src/features/root.tsx), which composes the query, table, shared dependencies, and rendering error boundary. TanStack Query remains the owner of snapshots and requests; [`features/context.ts`](../src/features/context.ts) holds shared dependencies, while table context and model construction live under [`features/table/`](../src/features/table/).
 
