@@ -38,7 +38,7 @@ const snapshot: DashboardSnapshot = {
     { sku: 'KB-001', name: 'Mechanical keyboard', stock: 42, price: 129, created: '2026-10-12', status: 'available' },
     { sku: 'MS-002', name: 'Wireless mouse', stock: 5, price: 49.5, created: '2026-10-13', status: 'low' },
     { sku: 'DS-003', name: 'Laptop stand', stock: 0, price: 79, created: '2026-10-14', status: 'unavailable' },
-    ...Array.from({ length: 45 }, (_, index) => {
+    ...Array.from({ length: 145 }, (_, index) => {
       const date = new Date('2026-10-15T00:00:00Z');
       date.setDate(date.getDate() + index);
       return {
@@ -117,7 +117,7 @@ function Demo() {
     <header className="space-y-2">
       <p className="text-sm font-medium uppercase tracking-widest text-slate-500">Dashboard engine · Beta</p>
       <h1 className="text-3xl font-semibold tracking-tight">One schema. Any dashboard.</h1>
-      <p className="text-slate-600">48 initial rows, served in pages of 25 with deterministic SKU ordering. Filtering and sorting affect only the current page; totals cover all inventory. Page navigation clears selection. Click a column header to sort ascending, descending, then restore server order; try Unit price for numeric sorting. Sorting only changes the loaded rows’ display order, not the supplied totals. Use checkboxes for multi-selection: one selected row shows Edit and Delete; more than one shows only Delete. Actions stay on the left while Reload and New Item stay together on the right without moving the table. New Item and Edit save to an in-memory mock server; Delete requires confirmation. Toggle a checkbox or press Space to deselect.</p>
+      <p className="text-slate-600">148 initial rows with deterministic SKU ordering. Use Rows per page to choose 25 (default), 50 or 100 items; changing size returns to the first page without invalidating cached pages. Filtering and sorting affect only the current page; totals cover all inventory. Page navigation and size changes clear selection. Click a column header to sort ascending, descending, then restore server order; try Unit price for numeric sorting. Sorting only changes the loaded rows’ display order, not the supplied totals. Use checkboxes for multi-selection: one selected row shows Edit and Delete; more than one shows only Delete. Actions stay on the left while Reload and New Item stay together on the right without moving the table. New Item and Edit save to an in-memory mock server; Delete requires confirmation. Toggle a checkbox or press Space to deselect.</p>
     </header>
     <Dashboard.Root dataSource={source} dashboardId="inventory" inputs={inputs} isRowActionsEnabled={true} refetchOnWindowFocus={false}>
       <section className="rounded-lg border bg-white">
@@ -126,7 +126,7 @@ function Demo() {
           <Dashboard.RowActions />
           <Dashboard.Features canAddEntity className="products-dashboard" />
         </Dashboard.ActionBar>
-        <Dashboard.Table /*heightPx={480} virtualization={{ heightPx: 360 }}*/  >
+        <Dashboard.Table heightPx={400} /*virtualization={{ heightPx: 360 }}*/  >
           <Dashboard.Footer />
         </Dashboard.Table>
         <Dashboard.Pagination />

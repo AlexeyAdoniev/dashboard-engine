@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { dashboardQueryKey, dashboardRequestQueryKey } from '../contracts';
 import { memorySource, snapshot } from '../../utils/fixtures/dashboard.fixture';
-import { clampPageIndex, createDashboardRequest, getLastPageIndex, validatePaginationResult } from './logic';
+import { clampPageIndex, createDashboardRequest, getLastPageIndex, updatePageSize, validatePaginationResult } from './logic';
 
 describe('pagination logic', () => {
   it('defaults to unpaginated requests and constructs default-sized page requests', () => {
@@ -11,6 +11,24 @@ describe('pagination logic', () => {
 
     expect(request).toEqual({ pagination: { mode: 'page', pageIndex: 0, pageSize: 25 } });
     expect(createDashboardRequest(undefined, 9)).toEqual({});
+  });
+
+  it.each([25, 50, 100])('changes size to %i atomically and resets the page without mutating state', pageSize => {
+    const state = Object.freeze({ pageIndex: 4, pageSize: pageSize === 25 ? 50 : 25, totalRowCount: 151, scope: 'orders' });
+
+    const next = updatePageSize(state, pageSize);
+
+    expect(next).toEqual({ ...state, pageIndex: 0, pageSize });
+    expect(state.pageIndex).toBe(4);
+    expect(next).not.toBe(state);
+  });
+
+  it.each([25, 0, -1, 10, 75, 101, 25.5, NaN, Infinity])('ignores unchanged or unsupported size %i', pageSize => {
+    const state = Object.freeze({ pageIndex: 3, pageSize: 25 });
+
+    const next = updatePageSize(state, pageSize);
+
+    expect(next).toBe(state);
   });
 
   it.each([

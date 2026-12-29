@@ -37,6 +37,7 @@ function DashboardRootContent(props: DashboardRootProps) {
     totalRowCount: query.data?.pagination ? query.data.pagination.totalRowCount : pagination.totalRowCount,
     isFetching: query.isFetching,
     setPageIndex: pagination.setPageIndex,
+    setPageSize: pagination.setPageSize,
   };
   const isRowActionsEnabled = props.isRowActionsEnabled ?? false;
   const table = useDashboardTableModel({

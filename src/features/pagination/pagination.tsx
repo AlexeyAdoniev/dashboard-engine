@@ -1,10 +1,10 @@
 import { useDashboardDependencies } from '../context';
-import { getLastPageIndex } from './logic';
+import { getLastPageIndex, pageSizeOptions } from './logic';
 import { useDashboardPagination } from './use-pagination';
 
 export function DashboardPagination() {
   const { dataSource } = useDashboardDependencies();
-  const { pageIndex, pageSize, totalRowCount, isFetching, setPageIndex } = useDashboardPagination();
+  const { pageIndex, pageSize, totalRowCount, isFetching, setPageIndex, setPageSize } = useDashboardPagination();
   if (dataSource.pagination?.mode !== 'page') return null;
   const lastPageIndex = totalRowCount === undefined ? 0 : getLastPageIndex(totalRowCount, pageSize);
   const canGoPrevious = !isFetching && pageIndex > 0;
@@ -17,6 +17,12 @@ export function DashboardPagination() {
     <span role="status" aria-live="polite" aria-atomic="true">{status}{isFetching ? ' · Loading page' : ''}</span>
     <button type="button" disabled={!canGoNext} onClick={() => setPageIndex(pageIndex + 1)}>Next</button>
     <button type="button" disabled={!canGoNext} onClick={() => setPageIndex(lastPageIndex)}>Last</button>
+    <label className="flex items-center gap-2">Rows per page
+      <select value={pageSize} disabled={isFetching} onChange={event => setPageSize(Number(event.currentTarget.value))}
+        className="rounded-md border px-2 py-1 disabled:opacity-50">
+        {pageSizeOptions.map(size => <option key={size} value={size}>{size}</option>)}
+      </select>
+    </label>
     <span>Filtering and sorting apply only to this page.</span>
   </nav>;
 }

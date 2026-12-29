@@ -1,6 +1,12 @@
 import type { DashboardDataSource, DashboardRequest, DashboardSnapshot } from '../contracts';
 
 export const defaultPageSize = 25;
+export const pageSizeOptions = [defaultPageSize, 50, 100] as const;
+
+export function updatePageSize<T extends { pageIndex: number; pageSize: number }>(state: T, pageSize: number): T {
+  if (state.pageSize === pageSize || !pageSizeOptions.some(option => option === pageSize)) return state;
+  return { ...state, pageIndex: 0, pageSize };
+}
 
 export function createDashboardRequest(mode: NonNullable<DashboardDataSource['pagination']>['mode'] | undefined, pageIndex: number, pageSize = defaultPageSize): DashboardRequest {
   return mode === 'page' ? { pagination: { mode, pageIndex, pageSize } } : {};
