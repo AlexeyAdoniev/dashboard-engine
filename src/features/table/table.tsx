@@ -4,13 +4,27 @@ import { useDashboardDependencies } from '../context';
 import { useDashboardQuery } from '../use-dashboard-query';
 import { useDashboardTable } from './context';
 import { defaultSlots } from './slots';
-import { Header } from './parts/header';
+import { Header, type HeaderProps } from './parts/header';
 import { Body } from './parts/body';
 import { TableRow } from './parts/row';
 import { Cell } from './parts/cell';
 import { TableLayout } from './table-layout';
 import { VirtualBody } from './virtualization/virtual-body';
 import { getScrollProps, getVirtualOptions, type RowVirtualizationOptions } from './virtualization/options';
+
+function getHeaderSelection(table: ReturnType<typeof useDashboardTable>, isRowActionsEnabled: boolean, isFetching: boolean): HeaderProps['selection'] {
+  if (!isRowActionsEnabled) return undefined;
+  // Selection covers the loaded snapshot, not just locally filtered or virtualized rows.
+  const loadedRows = table.getCoreRowModel().rows;
+  const selectedCount = loadedRows.reduce((count, row) => count + Number(row.getIsSelected()), 0);
+  return {
+    isChecked: loadedRows.length > 0 && selectedCount === loadedRows.length,
+    isIndeterminate: selectedCount > 0 && selectedCount < loadedRows.length,
+    isDisabled: isFetching || loadedRows.length === 0,
+    onChange: isSelected => table.setRowSelection(isSelected
+      ? Object.fromEntries(loadedRows.map(row => [row.id, true])) : {}),
+  };
+}
 
 export interface DashboardTableProps extends Pick<ComponentProps<'table'>, 'children'> {
   /** Whole scroll viewport height in pixels, including the header and optional footer. Defaults to 480. */
@@ -37,7 +51,8 @@ export function DashboardTable({ children, heightPx, virtualization = false }: D
     <div ref={scrollRef} inert={query.isFetching} {...getScrollProps(heightPx ?? virtualOptions.heightPx ?? 480, label)}>
       <TableLayout aria-label={label} aria-busy={query.isFetching} isVirtualized={Boolean(virtualization)}
         isRowActionsEnabled={isRowActionsEnabled} columns={query.data.schema.columns}>
-        <slots.Header headerGroups={table.getHeaderGroups()} isRowActionsEnabled={isRowActionsEnabled} />
+        <slots.Header headerGroups={table.getHeaderGroups()} isRowActionsEnabled={isRowActionsEnabled}
+          selection={getHeaderSelection(table, isRowActionsEnabled, query.isFetching)} />
         {virtualization ? <VirtualBody BodyComponent={slots.Body} scrollRef={scrollRef} options={virtualOptions}
           columnCount={query.data.schema.columns.length + Number(isRowActionsEnabled)}
           rows={table.getRowModel().rows} RowComponent={slots.Row} CellComponent={slots.Cell}

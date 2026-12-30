@@ -6,12 +6,24 @@ import * as Ui from '../../../components/ui/table';
 export interface HeaderProps {
   headerGroups: HeaderGroup<DashboardTableFeatures, DashboardRow>[];
   isRowActionsEnabled?: boolean;
+  selection?: {
+    isChecked: boolean;
+    isIndeterminate: boolean;
+    isDisabled: boolean;
+    onChange: (isSelected: boolean) => void;
+  } | undefined;
 }
 
-export function Header({ headerGroups, isRowActionsEnabled = false }: HeaderProps) {
+export function Header({ headerGroups, isRowActionsEnabled = false, selection }: HeaderProps) {
   return <Ui.TableHeader>{headerGroups.map(group => (
     <Ui.TableRow key={group.id}>
-      {isRowActionsEnabled ? <Ui.TableHead></Ui.TableHead> : null}
+      {isRowActionsEnabled ? <Ui.TableHead>
+        {group === headerGroups[0] ? <input type="checkbox" aria-label="Select all loaded rows"
+          className="size-5 accent-blue-600 focus-visible:outline-2"
+          checked={selection?.isChecked ?? false} disabled={!selection || selection.isDisabled}
+          ref={element => { if (element) element.indeterminate = selection?.isIndeterminate ?? false; }}
+          onChange={event => selection?.onChange(event.target.checked)} /> : null}
+      </Ui.TableHead> : null}
       {group.headers.map(header => {
         const canSort = !header.isPlaceholder && header.column.getCanSort();
         const direction = header.column.getIsSorted();

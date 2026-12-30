@@ -103,7 +103,7 @@ describe('page size selection', () => {
     await expect.element(status()).toMatchTextContent('Page 1 of 7');
     page.getByRole('region').element().scrollTop = 300;
     await expect.poll(() => page.getByRole('region').element().scrollTop).toBeGreaterThan(0);
-    await page.getByRole('checkbox').first().click();
+    await page.getByRole('rowgroup').nth(1).getByRole('checkbox').first().click();
     await expect.element(page.getByRole('button', { name: 'Edit', exact: true })).toBeVisible();
 
     await selector().selectOptions('50');

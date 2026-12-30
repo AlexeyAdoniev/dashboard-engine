@@ -50,6 +50,45 @@ function DeleteProbe({ isBulk }: { isBulk: boolean }) {
 }
 
 describe('server pagination', () => {
+  it.each([false, true])('selects only loaded page rows and resets on navigation and size changes (composed=%s)', async isComposed => {
+    const { source } = pageSource();
+    await mount(isComposed ? <Dashboard.Root dataSource={source} dashboardId="orders" isRowActionsEnabled>
+      <Dashboard.Table /><Dashboard.Pagination />
+    </Dashboard.Root> : <Dashboard dataSource={source} dashboardId="orders" isRowActionsEnabled />);
+    const all = () => page.getByRole('checkbox', { name: 'Select all loaded rows', exact: true });
+    const selectedIds = () => Array.from(document.querySelectorAll('tbody tr[aria-selected="true"]'), row => row.getAttribute('data-row-id'));
+    await expect.element(all()).not.toBeChecked();
+
+    await all().click();
+
+    await expect.element(all()).toBeChecked();
+    expect(selectedIds()).toEqual(Array.from({ length: 25 }, (_, index) => String(index)));
+    await pager().getByRole('button', { name: 'Next', exact: true }).click();
+    await expect.element(status()).toMatchTextContent('Page 2 of 3');
+    await expect.element(all()).not.toBeChecked();
+    expect((all().element() as HTMLInputElement).indeterminate).toBe(false);
+    expect(selectedIds()).toEqual([]);
+
+    await all().click();
+
+    expect(selectedIds()).toEqual(Array.from({ length: 25 }, (_, index) => String(index + 25)));
+    await pager().getByRole('button', { name: 'First', exact: true }).click();
+    await expect.element(status()).toMatchTextContent('Page 1 of 3');
+    await expect.element(all()).not.toBeChecked();
+    expect(selectedIds()).toEqual([]);
+    await all().click();
+    await pager().getByRole('combobox', { name: 'Rows per page' }).selectOptions('50');
+    await expect.poll(ids).toHaveLength(50);
+    await expect.element(all()).not.toBeChecked();
+    expect(selectedIds()).toEqual([]);
+
+    await all().click();
+
+    expect(selectedIds()).toEqual(Array.from({ length: 50 }, (_, index) => String(index)));
+    await all().click();
+    expect(selectedIds()).toEqual([]);
+  });
+
   it.each([false, true])('shares navigation in automatic/composed layouts (composed=%s), without double slicing', async isComposed => {
     const { source, getDashboard } = pageSource();
     const layout = isComposed ? <Dashboard.Root dataSource={source} dashboardId="orders">
@@ -180,7 +219,7 @@ describe('server pagination', () => {
     const region = page.getByRole('region').element();
     region.scrollTop = 300;
     await expect.poll(() => region.scrollTop).toBeGreaterThan(0);
-    await page.getByRole('checkbox').first().click();
+    await page.getByRole('rowgroup').nth(1).getByRole('checkbox').first().click();
     await expect.element(page.getByRole('button', { name: 'Edit', exact: true })).toBeVisible();
 
     await pager().getByRole('button', { name: 'First', exact: true }).click();

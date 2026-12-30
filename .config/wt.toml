@@ -1,0 +1,6 @@
+[pre-start]
+# Copy dependencies, then install before starting work in the new worktree.
+dependencies = "wt step copy-ignored && yarn install"
+
+[step.copy-ignored]
+include = ["node_modules/"]
